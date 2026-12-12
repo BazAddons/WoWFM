@@ -1,0 +1,80 @@
+local _, app = ...
+-- Each track has title, path (relative to WoW's root), seconds and optional artist.
+app.stations = {
+    {name="Booty Bay Beats", dial="101.3 FM", genre="Hip hop & R&B", tracks={}},
+    {name="Blackrock Radio", dial="106.7 FM", genre="Rock & metal", tracks={}},
+    {name="Stormwind Hits", dial="99.1 FM", genre="Pop & dance", tracks={}},
+    {name="Trade Chat AM", dial="1337 AM", genre="Talk & comedy", tracks={}},
+    {name="The Lion's Rest", dial="92.5 FM", genre="Folk & acoustic", tracks={}},
+    {name="Spiritwalker Radio", dial="95.7 FM", genre="Soul & blues", tracks={}},
+    {name="Netherwave", dial="107.9 FM", genre="Electronic", tracks={}},
+    {name="Graveyard Shift", dial="103.1 FM", genre="Darkwave", tracks={}},
+}
+-- Both bands share the engraving from x=128 to x=384 on the full receiver.
+app.bands={FM={low=88,step=4},AM={low=500,step=250}}
+local order={}
+for i,station in ipairs(app.stations) do
+    station.breaks={}
+    local value,band=station.dial:match("^([%d.]+) ([AF]M)$")
+    station.band=band
+    station.frequency=tonumber(value)
+    local scale=app.bands[band]
+    station.dialX=128+256*(station.frequency-scale.low)/(5*scale.step)
+    order[i]=i
+end
+table.sort(order,function(a,b)
+    local left,right=app.stations[a],app.stations[b]
+    if left.band~=right.band then return left.band<right.band end
+    return left.frequency<right.frequency
+end)
+for i,id in ipairs(order) do
+    app.stations[id].higher=order[i%#order+1]
+    app.stations[id].lower=order[(i-2)%#order+1]
+end
+
+-- Broadcast credits are shared by every mix and both receiver layouts.
+app.artists={
+    ["Mind the Step"]="Dorrin Brassbuckle",
+    ["Last One in the Line"]="Bren Barleybeard",
+    ["I Already Spent It"]="Skip Copperwell & Della Day",
+    ["Murgle Gurgle"]="Professor Bixby Blunderfin & the Crystal Lake Chorus",
+    ["The Note Beneath It All"]="Lethiel Dawnreed",
+    ["Young Trust (The Tower of Karazhan)"]="The Deadwind Players",
+    ["Too Hungry to Remember"]="The Milk Pail Five",
+    ["Two Quick Taps (Westfall)"]="Nell Westbrook",
+    ["For the Alliance (Home)"]="The Bellfounders",
+    ["For the Horde"]="The Red Earth Choir",
+    ["Our Tank Is a Gnome?"]="The Unsupervised",
+    ["The Sight of Land"]="Cal Rook",
+    ["The Day I Became a Man"]="Gimble & the Kickstands",
+    ["Why's Westfall Paying?"]="The Unpaid Masons",
+    ["Gold on the Dock"]="The Wharf Rats",
+    ["Moar Dots"]="Minus Fifty",
+    ["Stranglethorn"]="Page Twenty-Seven",
+    ["What Happens Upstairs"]="The Second Floor",
+    ["I Know That Hand"]="Ada Inkwell",
+    ["Prismatic"]="Punch Card Choir",
+    ["She Was Here Somewhere"]="The Long Walk",
+    ["Exalted With Your Ex"]="Lina Redthread",
+    ["I Was Guarding the Door"]="The Wetlands Regulars",
+    ["Keep to the Road"]="The Wetlands Regulars",
+    ["The Legend of Leroy"]="The Bent Shields",["I Only Brought the Thread"]="The Seam Allowance",
+    ["She Can Heal You Now (Studio)"]="Ivy Bell",["Going Twice"]="The Forge Band",
+    ["My Mom's the Tank"]="The Unsupervised",["Who Built Your Bed"]="The Split Ends",
+    ["Put It Back in My Hand"]="Halla Deepwell",["Empty Room"]="The Canal Boys",
+    ["Water, Please"]="Cora Glass",["Don't Touch the Sheep"]="Cora Glass",
+    ["I Was a River"]="Soli Reedrunner",["Summon Me"]="Pip Shortcast",
+    ["Rogues Do It from Behind"]="Kit Quick & Nell Vane",["Number Six"]="Tilly Brasswhistle",
+    ["Stop Trying to Tame My Wife"]="Bram Softstep",["She Can Have You, I Want My Bags Back"]="June Needham",
+    ["I Sold That Wheel Three Times"]="Luta Dusttrail",["Paint Him Like That"]="Maren Vale",
+    ["I Walk, She Rides"]="Tobin Hemm",["Nobody Move"]="Pip Fusewire & the House Guests",
+    ["Where Does It Say"]="The Back Stairs",["She Got Hers Back"]="Dena Longstitch",
+    ["Half for You"]="Kit Nettles & the Anchor Hands",["You Look Good in Blue"]="Sela Swiftbough",
+    ["Run It Back"]="Little Brother",["Five Good Minutes"]="Tovan Dustmane",
+    ["After You"]="Vera Vellum",["The Way He Wrote My Name"]="Brinna Slate",
+    ["One and Only"]="The Fine Print",["I Come Up for You"]="Sela Reedwake",
+    ["Leave the Four for Me"]="Orren Fell",["Spill a Little"]="Nessa Clayhoof",
+    ["The Lady in White"]="The Milk Pail Five",["Right Town, Wrong Altitude"]="Nim Halfturn",
+    ["Both Hands Free"]="Edric Latch",["Who's Leading Who"]="Mira Reedhoof",
+    ["This Ain't a Parody"]="Tilly Two Spoons",
+}

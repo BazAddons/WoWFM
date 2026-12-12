@@ -1,0 +1,37 @@
+name: Package and Release
+
+on:
+  push:
+    tags:
+      - "v[0-9][0-9][0-9]*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check release configuration
+        shell: bash
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          set -eu
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3,}$ ]] || { echo "::error::Use a tag like v001"; exit 1; }
+          grep -Fxq "## Version: $GITHUB_REF_NAME" WoWFM.toc || { echo "::error::Tag must match WoWFM.toc"; exit 1; }
+          grep -Eq '^## X-Curse-Project-ID: [1-9][0-9]*$' WoWFM.toc || { echo "::error::Set the WoW FM project ID"; exit 1; }
+          [[ -n "$CF_API_KEY" ]] || { echo "::error::Configure CF_API_KEY"; exit 1; }
+
+      - name: Package and release
+        uses: BigWigsMods/packager@v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+

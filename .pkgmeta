@@ -1,0 +1,15 @@
+package-as: WoWFM
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .git
+  - .github
+  - .gitignore
+  - .pkgmeta
+  - CHANGELOG.md
+  - README.md
+  - .gitattributes
+  - screenshot.png
