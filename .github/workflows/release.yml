@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   preview:
-    if: github.ref_type == 'branch'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -24,20 +23,19 @@ jobs:
         uses: BigWigsMods/packager@v2
         with:
           args: -d
-      - name: Check packaged files
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify clean install and audio paths
         run: |
-          python3 - <<'PY'
-          import pathlib, subprocess, zipfile
-          archive, = pathlib.Path('.release').glob('*.zip')
-          with zipfile.ZipFile(archive) as z:
-              files = {name for name in z.namelist() if not name.endswith('/')}
-              expected = {'WoWFM/'+p for p in subprocess.check_output(['git','ls-files'],text=True).splitlines() if p.endswith(('.ogg','.toc','.lua','.tga','.TTF','/LICENSE'))}
-              assert expected == files, expected ^ files
-              assert z.testzip() is None
-              print(len(files), 'files checked')
-          PY
+          set -eu
+          python3 -m pip install --only-binary=:all: lupa==2.8
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then args+=("$GITHUB_REF_NAME"); fi
+          python3 .github/checks/check_candidate.py .release/*.zip "${args[@]}"
 
   release:
+    needs: preview
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
