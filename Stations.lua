@@ -34,6 +34,14 @@ end
 
 -- Broadcast credits are shared by every mix and both receiver layouts.
 app.artists={
+    ["I Just Mopped That"]="Rikka Redrag",
+    ["I Buried You on Tuesday"]="Oswin Plot",
+    ["Walk Plebe"]="Talo Quickhide",
+    ["You Pull It, You Tank It"]="The Side Doors",
+    ["One Button Rotation"]="Felix Fizzwick",
+    ["I'm Not a Mage!"]="Brother Alden Soot",
+    ["Unkillable"]="Sir Aldric",
+    ["Nothing Came Through"]="Ellis Ward",
     ["Mind the Step"]="Dorrin Brassbuckle",
     ["Last One in the Line"]="Bren Barleybeard",
     ["I Already Spent It"]="Skip Copperwell & Della Day",

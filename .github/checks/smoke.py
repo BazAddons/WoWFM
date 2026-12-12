@@ -1066,11 +1066,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 61 songs • 3:43:05")
+ assert(GameTooltip.lines[2]=="Music per round • 69 songs • 4:08:06")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="61 songs • 3:43:05" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="69 songs • 4:08:06" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1085,21 +1085,21 @@ do
  guideRows[3].scripts.OnEnter()
  assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("7 songs • 24:47"))
+ assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("9 songs • 30:43"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
  assert(stationGuide:IsShown() and not app.mix and held==timer)
  guideRows[7].scripts.OnClick()
- assert(playMix.enabled and guideRows[7].program.text=="8 songs • 30:46")
- assert(guideRows[7].check:IsShown() and guideHeading.text=="15 songs • 55:33")
- assert(GameTooltip.lines[3]:find("15 songs • 55:33"))
+ assert(playMix.enabled and guideRows[7].program.text=="9 songs • 33:39")
+ assert(guideRows[7].check:IsShown() and guideHeading.text=="18 songs • 1:04:21")
+ assert(GameTooltip.lines[3]:find("18 songs • 1:04:21"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
  guideHeading.maxChars=14
  stationGuide.Refresh()
- assert(guideHeading.text=="1:55:33 music" and guideRows[7].program.text=="8 songs • 1:30:46")
+ assert(guideHeading.text=="2:04:21 music" and guideRows[7].program.text=="9 songs • 1:33:39")
  song.seconds=original
  guideHeading.maxChars=nil
  guideRows[3].scripts.OnLeave()
@@ -1133,7 +1133,7 @@ do
  cmd("mix")
  assert(held.cancelled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
- assert(guideRows[1].program.text=="9 songs • 27:03" and not guideRows[1].check:IsShown())
+ assert(guideRows[1].program.text=="10 songs • 29:34" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
  playMix.scripts.OnClick()
  assert(not app.db.mixStations and app.mix.home==1)
@@ -1748,7 +1748,7 @@ do
    end
   end
  end
- assert(tested==82 and plain==20)
+ assert(tested==82 and plain==28)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2214,7 +2214,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==89 and app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(linesCount==97 and app.mix==session and held==app.track and timer==old and not old.cancelled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All")
 
@@ -2230,7 +2230,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==61)
+assert(count==69)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do
