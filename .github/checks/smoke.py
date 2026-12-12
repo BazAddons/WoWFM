@@ -1066,11 +1066,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 69 songs • 4:08:06")
+ assert(GameTooltip.lines[2]=="Music per round • 70 songs • 4:12:00")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="69 songs • 4:08:06" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="70 songs • 4:12:00" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1748,7 +1748,7 @@ do
    end
   end
  end
- assert(tested==88 and plain==25)
+ assert(tested==88 and plain==26)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2214,7 +2214,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==97 and app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(linesCount==98 and app.mix==session and held==app.track and timer==old and not old.cancelled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All")
 
@@ -2230,7 +2230,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==69)
+assert(count==70)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do

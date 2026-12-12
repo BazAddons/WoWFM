@@ -34,6 +34,7 @@ end
 
 -- Broadcast credits are shared by every mix and both receiver layouts.
 app.artists={
+    ["Pay Before You Eat"]="Marnie Quickplate",
     ["I Just Mopped That"]="Rikka Redrag",
     ["I Buried You on Tuesday"]="Oswin Plot",
     ["Walk Plebe"]="Talo Quickhide",

@@ -69,6 +69,7 @@ table.insert(app.stations[8].tracks, {intro=4.151, title="Nothing Came Through",
 table.insert(app.stations[7].tracks, {title="One Button Rotation", seconds=172.386, path=[[Interface\AddOns\WoWFM\Audio\b48a377cc77947be41a7-q5.ogg]]})
 table.insert(app.stations[3].tracks, {title="I Just Mopped That", seconds=154.376, path=[[Interface\AddOns\WoWFM\Audio\877974ca4023cea75728-q5.ogg]]})
 table.insert(app.stations[3].tracks, {title="Unkillable", seconds=201.685, path=[[Interface\AddOns\WoWFM\Audio\637361d19c9882929feb-q5.ogg]]})
+table.insert(app.stations[6].tracks, {title="Pay Before You Eat", seconds=234.370, path=[[Interface\AddOns\WoWFM\Audio\984bea644887b8da852d-q5.ogg]]})
 table.insert(app.stations[4].tracks, {title="Am I the Ninja? - The Locked Chest", episode="The Locked Chest", seconds=92.577, path=[[Interface\AddOns\WoWFM\Audio\dd9ed7742d9d0203fcaa-q5.ogg]]})
 table.insert(app.stations[4].tracks, {title="The Auction House Report - Four Gold", episode="Four Gold", seconds=77.521, path=[[Interface\AddOns\WoWFM\Audio\8055371033a904a839d4-q5.ogg]]})
 table.insert(app.stations[4].tracks, {title="The Barrens Report - Drifting South", episode="Drifting South", seconds=80.489, path=[[Interface\AddOns\WoWFM\Audio\24eccde940fdacfa3223-q5.ogg]]})

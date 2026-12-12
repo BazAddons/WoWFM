@@ -2,7 +2,8 @@
 ## Title: WoW FM
 ## Notes: Azeroth radio receiver. Type /wowfm to show or hide.
 ## Version: v001
-## X-Website: https://github.com/BazAddons/WoWFM
+## Author: Baz4k
+## OptionalDeps: LibSharedMedia-3.0
 ## SavedVariables: WoWFMDB
 Libs\BazSettings.lua
 Stations.lua
