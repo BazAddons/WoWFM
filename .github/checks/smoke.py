@@ -1748,7 +1748,7 @@ do
    end
   end
  end
- assert(tested==82 and plain==28)
+ assert(tested==88 and plain==25)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
