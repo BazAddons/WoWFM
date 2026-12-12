@@ -2,6 +2,7 @@ name: Package and Release
 
 on:
   push:
+    branches: [master]
     tags:
       - "v[0-9][0-9][0-9]*"
 
@@ -9,7 +10,35 @@ permissions:
   contents: write
 
 jobs:
+  preview:
+    if: github.ref_type == 'branch'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Package without publishing
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -d
+      - name: Check packaged files
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, zipfile
+          archive, = pathlib.Path('.release').glob('*.zip')
+          with zipfile.ZipFile(archive) as z:
+              files = {name for name in z.namelist() if not name.endswith('/')}
+              expected = {'WoWFM/'+p for p in subprocess.check_output(['git','ls-files'],text=True).splitlines() if p.endswith(('.ogg','.toc','.lua','.tga','.TTF','/LICENSE'))}
+              assert expected == files, expected ^ files
+              assert z.testzip() is None
+              print(len(files), 'files checked')
+          PY
+
   release:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - name: Clone project
@@ -34,4 +63,3 @@ jobs:
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
-
