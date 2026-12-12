@@ -2,20 +2,30 @@ local addon, app = ...
 local host = {}
 app.settings = host
 
-local doris="Interface\\AddOns\\WoWFM\\Skin\\Assets\\DORISBR.TTF"
 local function media()
     return LibStub and LibStub("LibSharedMedia-3.0",true)
 end
 local function choices()
-    local list={stock="WoW default",doris="WoW FM DorisPP"}
+    local list={stock="WoW default"}
+    if UNIT_NAME_FONT then list.names="WoW unit names" end
     local lib=media()
     if lib then
         for _,name in ipairs(lib:List("font")) do list["lsm:"..name]=name end
     end
     return list
 end
+local function selected(key)
+    if key=="doris" then
+        for id,name in pairs(choices()) do
+            if name:lower():gsub("%s","")=="dorispp" then return id end
+        end
+        return "stock"
+    end
+    return key
+end
 local function path(key)
-    if key=="doris" then return doris end
+    key=selected(key)
+    if key=="names" then return UNIT_NAME_FONT end
     local lib=media()
     if key and key:sub(1,4)=="lsm:" and lib then return lib:Fetch("font",key:sub(5),true) end
 end
@@ -101,7 +111,7 @@ function app.installSettings()
     local function fontChoice(key,label)
         entries[#entries+1]={section="display",key=key,label=label,type="select",order=#entries+2,
             values=choices,
-            get=function() return choices()[db[key]] and db[key] or "stock" end,
+            get=function() local value=selected(db[key]) return choices()[value] and value or "stock" end,
             set=function(_,value) db[key]=value app.applyPreferences() end}
     end
     fontChoice("headingFont","Heading font")

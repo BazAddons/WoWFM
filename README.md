@@ -6,6 +6,10 @@ Type `/wowfm` to open the receiver. Pick a station, use Mix to shuffle across pr
 
 Extract the packaged WoWFM folder into Interface/AddOns with the game closed. The file WoWFM.toc belongs immediately inside WoWFM. This edition includes its audio. No streaming service or separate player is needed.
 
+## Fonts
+
+Choose heading and text fonts independently in Receiver settings. Registered SharedMedia fonts appear automatically. Older Doris PP selections fall back to WoW default when the font is unavailable.
+
 ## Audio
 
 Original programming produced with Suno for songs and ElevenLabs for spoken performances. The license in Libs applies to BazSettings. Audio and artwork are separate assets.

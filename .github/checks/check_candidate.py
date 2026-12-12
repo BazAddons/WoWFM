@@ -19,6 +19,8 @@ def check(package, checkout, tag=None):
         root = addons/'WoWFM'
         with ZipFile(package) as archive:
             names = [p for p in archive.namelist() if not p.endswith('/')]
+            if any(p.lower().endswith(('.ttf','.otf')) for p in names):
+                raise ValueError('Receiver uses client and SharedMedia fonts only')
             if len(set(names)) != len(names) or set(names) != expected:
                 raise ValueError(('Duplicate or unexpected package contents',set(names)^expected))
             for name in names:
