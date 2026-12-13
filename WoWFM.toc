@@ -8,6 +8,7 @@
 ## IconTexture: 133014
 ## SavedVariables: WoWFMDB
 Libs\BazSettings.lua
+Libs\BazShared.lua
 Stations.lua
 Playlist.lua
 Stories.lua
