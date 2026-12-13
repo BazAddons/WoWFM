@@ -2,46 +2,20 @@ local addon, app = ...
 local host = {}
 app.settings = host
 
-local function media()
-    return LibStub and LibStub("LibSharedMedia-3.0",true)
-end
--- DorisPP from WoW FM's own copy (BazLib's settings theme), so it is
--- offered whether or not anything else registers it with SharedMedia.
-local function dorisPath()
-    local theme=host.Skin and host.Skin.Theme
-    if not (theme and theme.FontFaces) then return nil end
-    for _,face in ipairs(theme.FontFaces()) do
-        if face.key=="baz" then return face.path end
-    end
-end
+-- Fonts come from BazLib's theme: the game's, DorisPP from WoW FM's own
+-- copy, the client's other faces, and any SharedMedia font.
+local FONTS={gameLabel="WoW default",sharedMedia=true}
+local function theme() return host.Skin and host.Skin.Theme end
 local function choices()
-    local list={stock="WoW default"}
-    if dorisPath() then list.doris="DorisPP" end
-    if UNIT_NAME_FONT then list.names="WoW unit names" end
-    local lib=media()
-    if lib then
-        for _,name in ipairs(lib:List("font")) do
-            if not (list.doris and name:lower():gsub("%s",""):find("dorispp")) then list["lsm:"..name]=name end
-        end
-    end
-    return list
+    local t=theme()
+    return t and t.FontChoices(FONTS) or {game=FONTS.gameLabel}
 end
-local function selected(key)
-    if key=="doris" then
-        if dorisPath() then return "doris" end
-        for id,name in pairs(choices()) do
-            if name:lower():gsub("%s","")=="dorispp" then return id end
-        end
-        return "stock"
-    end
-    return key
-end
+-- Earlier versions saved their own names for three of the choices.
+local OLD={stock="game",doris="baz",names="name"}
+local function selected(key) return OLD[key] or key end
 local function path(key)
-    key=selected(key)
-    if key=="names" then return UNIT_NAME_FONT end
-    if key=="doris" then return dorisPath() end
-    local lib=media()
-    if key and key:sub(1,4)=="lsm:" and lib then return lib:Fetch("font",key:sub(5),true) end
+    local t=theme()
+    return t and t.FontPath(selected(key))
 end
 local regions={}
 function app.registerFont(region,size,heading)
@@ -125,7 +99,8 @@ function app.installSettings()
     local function fontChoice(key,label)
         entries[#entries+1]={section="display",key=key,label=label,type="select",order=#entries+2,
             values=choices,
-            get=function() local value=selected(db[key]) return choices()[value] and value or "stock" end,
+            sorting=function() local t=theme() return t and t.FontOrder(FONTS) or {"game"} end,
+            get=function() local value=selected(db[key]) return choices()[value] and value or "game" end,
             set=function(_,value) db[key]=value app.applyPreferences() end}
     end
     fontChoice("headingFont","Heading font")
