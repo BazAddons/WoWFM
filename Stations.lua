@@ -34,6 +34,14 @@ end
 
 -- Broadcast credits are shared by every mix and both receiver layouts.
 app.artists={
+    ["There He Go!"]="Pip Shortpurse",
+    ["I'm a Ten in Razor Hill"]="Rokka Goldtusk",
+    ["I Took the Wrong Zeppelin"]="Zani Tidefoot",
+    ["Some Assembly Required"]="The Loose Stitches",
+    ["Lok’tar, Mom!"]="Rok Redbraid",
+    ["Don't Call Me Beef"]="Bram Softstep",
+    ["Everybody Knows in Bloodhoof"]="Luma Longgrass",
+    ["Grandmother's Hands"]="Tovan Reedhide",
     ["Pay Before You Eat"]="Marnie Quickplate",
     ["I Just Mopped That"]="Rikka Redrag",
     ["I Buried You on Tuesday"]="Oswin Plot",

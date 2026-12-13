@@ -7,7 +7,7 @@ on:
       - "v[0-9][0-9][0-9]*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   preview:
@@ -23,6 +23,12 @@ jobs:
         uses: BigWigsMods/packager@v2
         with:
           args: -d
+      - name: Verify the WoW FM destination and report package size
+        run: |
+          set -eu
+          grep -Fxq '## X-Curse-Project-ID: 1872261' WoWFM.toc
+          test "$(grep -c '^## X-Curse-Project-ID:' WoWFM.toc)" -eq 1
+          du -h .release/*.zip
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.13'
@@ -37,6 +43,8 @@ jobs:
   release:
     needs: preview
     if: github.ref_type == 'tag'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Clone project
@@ -53,7 +61,8 @@ jobs:
           set -eu
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3,}$ ]] || { echo "::error::Use a tag like v001"; exit 1; }
           grep -Fxq "## Version: $GITHUB_REF_NAME" WoWFM.toc || { echo "::error::Tag must match WoWFM.toc"; exit 1; }
-          grep -Eq '^## X-Curse-Project-ID: [1-9][0-9]*$' WoWFM.toc || { echo "::error::Set the WoW FM project ID"; exit 1; }
+          [[ "$GITHUB_REF_NAME" != v001 ]] || { echo "::error::v001 was uploaded manually"; exit 1; }
+          grep -Fxq '## X-Curse-Project-ID: 1872261' WoWFM.toc
           [[ -n "$CF_API_KEY" ]] || { echo "::error::Configure CF_API_KEY"; exit 1; }
 
       - name: Package and release

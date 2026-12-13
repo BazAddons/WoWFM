@@ -5,6 +5,7 @@ local icons = {
     "INV_Scroll_03", "INV_Drink_05", "Spell_Nature_Lightning",
     "Spell_Arcane_StarFire", "INV_Misc_Bone_Skull_01",
 }
+app.stationIcons=icons
 local function text(parent,font,x,y,value)
     local t = parent:CreateFontString(nil,"OVERLAY",font)
     app.registerFont(t,nil,font=="GameFontNormalLarge")

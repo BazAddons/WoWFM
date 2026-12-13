@@ -51,7 +51,8 @@ local function panel(name, w, h, file)
     return f,face
 end
 local full,cabinet = panel("WoWFMPanel",512,256,"Panel")
-local mini = panel("WoWFMCompact",256,76,"Mini")
+local mini = panel("WoWFMCompact",302,76,"Mini")
+local toast
 local function show(compact)
     full:Hide()
     mini:Hide()
@@ -179,9 +180,9 @@ local function fit(t,value,size)
     end
 end
 -- Use the same 196-unit column for the title and the full playback strip.
-local miniDial=label(mini,50,22,62,12)
-local miniName=label(mini,150,22,130,13)
-local miniTitle=label(mini,117,39,196,12)
+local miniDial=label(mini,96,22,62,12)
+local miniName=label(mini,196,22,130,13)
+local miniTitle=label(mini,163,39,196,12)
 -- Measure only when the title or display changes. The clock just selects a page.
 local pages={}
 -- Lua 5.1 string indices are bytes. Keep each UTF-8 character and its
@@ -254,8 +255,8 @@ local function pageTitle(region)
         region:SetText(parts[index])
     end
 end
-local miniMode=label(mini,51,55,64,10)
-local miniTime=label(mini,196,55,38,10)
+local miniMode=label(mini,97,55,64,10)
+local miniTime=label(mini,242,55,38,10)
 miniDial:SetJustifyH("LEFT")
 miniName:SetJustifyH("RIGHT")
 miniTitle:SetJustifyH("LEFT")
@@ -265,7 +266,7 @@ miniDial:SetTextColor(1,.82,0)
 miniMode:SetTextColor(1,.82,0)
 miniTime:SetTextColor(.93,.78,.54)
 local miniRail=mini:CreateTexture(nil,"ARTWORK")
-miniRail:SetPoint("TOPLEFT",mini,"TOPLEFT",86,-53)
+miniRail:SetPoint("TOPLEFT",mini,"TOPLEFT",132,-53)
 miniRail:SetSize(89,4)
 miniRail:SetColorTexture(.33,.21,.11,.95)
 local miniFill=mini:CreateTexture(nil,"OVERLAY")
@@ -369,12 +370,101 @@ shrink:SetScript("OnEnter",function(self)
     GameTooltip:Show()
 end)
 shrink:SetScript("OnLeave",function() GameTooltip:Hide() end)
-local expand = button(mini,117,38,204,52,"Open full radio",function() show(false) end)
+local expand = button(mini,163,38,204,52,"Open full radio",function() show(false) end)
 expand:RegisterForDrag("LeftButton")
 expand:SetScript("OnDragStart",function() mini:GetScript("OnDragStart")(mini) end)
 expand:SetScript("OnDragStop",function() mini:GetScript("OnDragStop")(mini) end)
-local miniPower = powerButton(mini,232,38,26)
+local miniPower = powerButton(mini,278,38,26)
 miniPower:SetNormalTexture(art.."Power.tga")
+-- Use the same item art and slot rim as the guide on both small displays.
+local function badge(parent)
+    local icon=parent:CreateTexture(nil,"ARTWORK")
+    icon:SetPoint("CENTER",parent,"CENTER")
+    icon:SetSize(34,34)
+    local rim=parent:CreateTexture(nil,"OVERLAY")
+    rim:SetPoint("CENTER",icon,"CENTER")
+    rim:SetSize(58,58)
+    rim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+    return icon
+end
+local stationKey=CreateFrame("Button","WoWFMCompactStation",mini)
+stationKey:SetPoint("CENTER",mini,"TOPLEFT",37,-38)
+stationKey:SetSize(40,40)
+stationKey:RegisterForClicks("LeftButtonUp","RightButtonUp")
+stationKey:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
+local stationIcon=badge(stationKey)
+local function stationHint()
+    local s=stations[app.db.station]
+    GameTooltip:SetOwner(stationKey,"ANCHOR_TOP")
+    GameTooltip:SetText(s.name.."   "..s.dial)
+    GameTooltip:AddLine("Left-click for next station",1,.96,.88)
+    GameTooltip:AddLine("Right-click for previous station",1,.96,.88)
+    GameTooltip:Show()
+end
+stationKey:SetScript("OnEnter",stationHint)
+stationKey:SetScript("OnLeave",function() GameTooltip:Hide() end)
+stationKey:SetScript("OnClick",function(_,which)
+    app.step(which=="RightButton" and -1 or 1)
+end)
+
+-- A single mouse-transparent notice. Its clock runs only while on screen.
+local function createNotice()
+    local f=CreateFrame("Frame","WoWFMNowPlaying",UIParent)
+    f:Hide()
+    f:SetSize(342,78)
+    f:SetPoint("TOP",UIParent,"TOP",0,-96)
+    f:SetFrameStrata("MEDIUM")
+    f:EnableMouse(false)
+    local bg=f:CreateTexture(nil,"BACKGROUND")
+    if app.copper(f,true) then
+        bg:SetPoint("TOPLEFT",4,-4)
+        bg:SetPoint("BOTTOMRIGHT",-4,4)
+        bg:SetColorTexture(.085,.049,.028,.96)
+    else
+        bg:SetAllPoints()
+        bg:SetTexture(art.."Mini.tga")
+    end
+    local slot=CreateFrame("Frame",nil,f)
+    slot:SetSize(40,40)
+    slot:SetPoint("CENTER",f,"TOPLEFT",37,-39)
+    f.icon=badge(slot)
+    f.station=label(f,194,21,258,11)
+    f.title=label(f,194,39,258,16)
+    f.artist=label(f,194,57,258,12)
+    for _,line in ipairs({f.station,f.title,f.artist}) do line:SetJustifyH("LEFT") end
+    f.station:SetTextColor(1,.82,0)
+    f.title:SetTextColor(1,.96,.82)
+    f.artist:SetTextColor(.87,.76,.58)
+    app.applyFonts()
+    f:SetScript("OnUpdate",function(self,dt)
+        self.age=self.age+dt
+        if self.age>=5 then self:Hide() return end
+        self:SetAlpha(math.min(1,self.age/.18,(5-self.age)/.55))
+    end)
+    return f
+end
+local lastTitle,lastPreset
+local function notify(i,text)
+    local track=app.on and not app.problem and app.track
+    local current=track and track.title or nil
+    local changed=current~=lastTitle or i~=lastPreset
+    lastTitle,lastPreset=current,i
+    if not track or track.isBreak or app.db.hideNowPlaying or full:IsShown() or mini:IsShown() then
+        if toast then toast:Hide() end
+        return
+    end
+    -- DJ handoffs, Live slices and preference refreshes keep the same title.
+    if not changed then return end
+    toast=toast or createNotice()
+    toast.age=0
+    toast:SetAlpha(0)
+    toast:Show()
+    local s=stations[i]
+    toast.icon:SetTexture("Interface\\Icons\\"..(app.stationIcons[i] or "INV_Misc_QuestionMark"))
+    fit(toast.station,s.name.."   "..s.dial,11)
+    fit(toast.title,text,16)
+    fit(toast.artist,track.artist or track.title:match("^(.-) %- ") or s.genre or "",12)
+end
 local keys = {}
 for i,s in ipairs(stations) do
     local key = button(cabinet,126.5+37*(i-1),201,35,26,s.dial.."  "..s.name.."\n"..s.genre,
@@ -602,7 +692,10 @@ local function updateClock(self,dt)
 end
 for _,receiver in ipairs({full,mini}) do
     receiver:SetScript("OnUpdate",updateClock)
-    receiver:SetScript("OnShow",tick)
+    receiver:SetScript("OnShow",function()
+        if toast then toast:Hide() end
+        tick()
+    end)
 end
 local map,refreshMap
 local audioWatch
@@ -638,6 +731,10 @@ function app.refresh()
     name:SetText(s.name)
     status:SetText(state)
     setTitle(title,text)
+    stationIcon:SetTexture("Interface\\Icons\\"..(app.stationIcons[i] or "INV_Misc_QuestionMark"))
+    stationIcon:SetDesaturated(not on)
+    if GameTooltip:IsOwned(stationKey) then stationHint() end
+    notify(i,text)
     fit(miniDial,s.dial,12)
     fit(miniName,s.name,13)
     setTitle(miniTitle,text)

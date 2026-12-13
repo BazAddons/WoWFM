@@ -12,8 +12,10 @@ Choose heading and text fonts independently in Receiver settings. Registered Sha
 
 ## Audio
 
-Original programming produced with Suno for songs and ElevenLabs for spoken performances. The license in Libs applies to BazSettings. Audio and artwork are separate assets.
+Original WoW FM code is licensed under MIT. Original programming produced with Suno for songs and ElevenLabs for spoken performances. The license in Libs applies to BazSettings. Audio and artwork are separate assets.
 
 ## Releases
 
-Update CHANGELOG.md and the version in WoWFM.toc. Check the CurseForge ID belongs to WoW FM and configure CF_API_KEY in Actions. A matching version tag such as v001 runs the BigWigs packager for GitHub and CurseForge. Ordinary branch pushes do not publish.
+Push the tested receiver to master and wait for the Package and Release preview to pass. The preview packages the addon, checks the destination and runs a clean install test. It does not upload the package.
+
+To publish, configure the Actions secret `CF_API_KEY` for this repository and push a matching version tag such as `v002` on the verified commit. The tag must match WoWFM.toc. BigWigs uses the project ID 1872261 for [WoW FM](https://www.curseforge.com/wow/addons/wow-fm) and reads CHANGELOG.md for the release notes. The built-in GitHub token handles the GitHub release. Version v001 was submitted manually and is blocked from repeat publication.

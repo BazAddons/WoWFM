@@ -12,7 +12,7 @@ checks = Path(__file__).resolve().parent
 def check(package, checkout, tag=None):
     package = package.resolve()
     tracked = subprocess.check_output(['git','ls-files','-z'], cwd=checkout).decode().split('\0')
-    expected = {'WoWFM/'+p for p in tracked if p.endswith(
+    expected = {'WoWFM/'+p for p in tracked if p=='LICENSE' or p.endswith(
         ('.ogg','.toc','.lua','.tga','.TTF','/LICENSE'))}
     with TemporaryDirectory() as folder:
         addons = Path(folder)/'Interface'/'AddOns'
@@ -37,7 +37,7 @@ def check(package, checkout, tag=None):
             raise ValueError('Missing Forever interface')
         modules = [line.strip().replace('\\','/') for line in toc.splitlines()
                    if line.strip() and not line.lstrip().startswith('#')]
-        if sorted(modules)!=sorted(p[6:] for p in names if p.endswith('.lua')):
+        if sorted(modules)!=sorted(p[6:] for p in names if p=='LICENSE' or p.endswith('.lua')):
             raise ValueError('TOC must load each packaged Lua file once')
         print(versions[0],len(names),'files checked in a clean install',flush=True)
         for script, args in [('smoke.py',[]),('test_volume.py',[package])]:

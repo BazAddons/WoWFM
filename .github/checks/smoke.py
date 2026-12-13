@@ -9,6 +9,8 @@ version=16001
 function GetBuildInfo() return nil,nil,nil,version end
 local pieces=0
 trim={}
+function methods:SetAlpha(a) self.alpha=a end
+function methods:EnableMouse(value) self.mouse=value end
 function methods:SetShown(value) self.visible=value end
 function methods:SetVertexColor(r,g,b) self.tint={r,g,b} end
 function methods:SetSize(w,h)
@@ -786,11 +788,11 @@ do
    for p=2,math.ceil(n/8) do nav[2].scripts.OnClick() end
    local row=programRows[(n-1)%8+1]
    assert(row.item==clip)
-   if id==1 and (n==9 or n==10) then
+   if id==1 and n>=9 and n<=11 then
     assert(nav[1]:IsShown() and not nav[2]:IsShown())
-    assert(row.title.text==(n==9 and "Seven" or "The Peach") and row.detail.text=="Jack and Penny")
-    assert(row.time.text==(n==9 and "0:33" or "0:30"))
-    for empty=3,8 do assert(not programRows[empty]:IsShown()) end
+    assert(row.title.text==({[9]="Seven",[10]="The Peach",[11]="Eight Shells"})[n] and row.detail.text=="Jack and Penny")
+    assert(row.time.text==({[9]="0:33",[10]="0:30",[11]="0:13"})[n])
+    for empty=#app.stations[id].breaks-8+1,8 do assert(not programRows[empty]:IsShown()) end
     nav[1].scripts.OnClick()
     assert(programRows[8]:IsShown() and programRows[8].index==8)
     nav[2].scripts.OnClick()
@@ -906,7 +908,12 @@ do
  assert(nav[2]:IsShown())
  nav[2].scripts.OnClick()
  assert(programRows[1].title.text=="The Red Linen Shirt" and programRows[2].title.text=="Six Fishing Poles")
- assert(programRows[3].title.text=="The Night Shift" and not programRows[8]:IsShown() and not nav[2]:IsShown())
+ assert(programRows[3].title.text=="The Night Shift" and programRows[8]:IsShown() and not nav[2]:IsShown())
+ assert(programRows[8].title.text=="Biscuit and the Tram" and #app.stories[16].chapters==3)
+ for n,pair in ipairs({{3,10},{2,9},{4,7}}) do
+  local part=app.stories[16].chapters[n]
+  assert(part.id==pair[1] and part.item==app.stations[pair[1]].breaks[pair[2]])
+ end
  assert(programRows[7].title.text=="The Little Sail" and app.stories[15].chapters[2].item==actualEpisodes[22])
  assert(programRows[6].title.text=="Page Two" and app.stories[14].chapters[2].item==actualEpisodes[21])
  assert(programRows[5].title.text=="Front Row Seat")
@@ -1066,11 +1073,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 70 songs • 4:12:00")
+ assert(GameTooltip.lines[2]=="Music per round • 78 songs • 4:37:07")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="70 songs • 4:12:00" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="78 songs • 4:37:07" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1085,21 +1092,21 @@ do
  guideRows[3].scripts.OnEnter()
  assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("9 songs • 30:43"))
+ assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("13 songs • 42:56"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
  assert(stationGuide:IsShown() and not app.mix and held==timer)
  guideRows[7].scripts.OnClick()
  assert(playMix.enabled and guideRows[7].program.text=="9 songs • 33:39")
- assert(guideRows[7].check:IsShown() and guideHeading.text=="18 songs • 1:04:21")
- assert(GameTooltip.lines[3]:find("18 songs • 1:04:21"))
+ assert(guideRows[7].check:IsShown() and guideHeading.text=="22 songs • 1:16:35")
+ assert(GameTooltip.lines[3]:find("22 songs • 1:16:35"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
  guideHeading.maxChars=14
  stationGuide.Refresh()
- assert(guideHeading.text=="2:04:21 music" and guideRows[7].program.text=="9 songs • 1:33:39")
+ assert(guideHeading.text=="2:16:35 music" and guideRows[7].program.text=="9 songs • 1:33:39")
  song.seconds=original
  guideHeading.maxChars=nil
  guideRows[3].scripts.OnLeave()
@@ -1133,7 +1140,7 @@ do
  cmd("mix")
  assert(held.cancelled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
- assert(guideRows[1].program.text=="10 songs • 29:34" and not guideRows[1].check:IsShown())
+ assert(guideRows[1].program.text=="11 songs • 32:44" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
  playMix.scripts.OnClick()
  assert(not app.db.mixStations and app.mix.home==1)
@@ -1289,9 +1296,9 @@ end
 -- The compact receiver updates independently when the larger face is hidden.
 do
  local dial,name,title,mode,elapsed=unpack(miniLabels)
- assert(WoWFMCompact.width==256 and WoWFMCompact.height==76)
+ assert(WoWFMCompact.width==302 and WoWFMCompact.height==76)
  assert(dial.point[4]+dial.width/2 < name.point[4]-name.width/2)
- assert(title.width==196 and title.point[4]+title.width/2<219)
+ assert(title.width==196 and title.point[4]+title.width/2<265)
  assert(mode.point[4]+mode.width/2<miniRail.point[4])
  assert(miniRail.point[4]+miniRail.width<elapsed.point[4]-elapsed.width/2)
  local prefs=app.settings._optionsTables["WoWFM-display"].func().args
@@ -1748,7 +1755,7 @@ do
    end
   end
  end
- assert(tested==88 and plain==26)
+ assert(tested==88 and plain==34)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2214,7 +2221,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==98 and app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(linesCount==130 and app.mix==session and held==app.track and timer==old and not old.cancelled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All")
 
@@ -2230,7 +2237,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==70)
+assert(count==78)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do
@@ -2366,6 +2373,54 @@ do
 end
 """)
 lua.execute("""
+do
+ local cmd=SlashCmdList.WOWFM
+ local prefs=app.settings._optionsTables["WoWFM-display"].func().args
+ local oldOrder=app.db.frequencyOrder
+ app.db.frequencyOrder=false
+ assert(prefs.hideNowPlaying.get())
+ cmd("mini")
+ app.tune(7,true,1)
+ local key=WoWFMCompactStation
+ assert(key.point[4]+key.width/2 < miniLabels[1].point[4]-miniLabels[1].width/2)
+ key.scripts.OnClick(key,"LeftButton")
+ assert(app.db.station==8 and WoWFMCompact:IsShown())
+ key.scripts.OnClick(key,"RightButton")
+ assert(app.db.station==7)
+ WoWFMCompact:Hide()
+ app.tune(6,true,#app.stations[6].tracks)
+ local n=WoWFMNowPlaying
+ assert(n:IsShown() and n.mouse==false and n.alpha==0)
+ assert(n.title.text=="Don't Call Me Beef" and n.artist.text=="Bram Softstep")
+ assert(n.station.text:find("Spiritwalker Radio") and n.icon.texture:find("Spell_Nature_Lightning"))
+ local held=timer
+ n.scripts.OnUpdate(n,.25)
+ app.refresh()
+ assert(n.age==.25 and n.alpha==1 and timer==held)
+ n.scripts.OnUpdate(n,4.5)
+ assert(n.alpha>0 and n.alpha<1)
+ n.scripts.OnUpdate(n,.3)
+ app.refresh()
+ assert(not n:IsShown() and not held.cancelled)
+ app.tune(4,true,1)
+ assert(n:IsShown() and n.title.text==app.track.episode)
+ prefs.hideNowPlaying.set(nil,false)
+ assert(not n:IsShown() and not prefs.hideNowPlaying.get())
+ app.tune(1,true,1)
+ assert(not n:IsShown())
+ prefs.hideNowPlaying.set(nil,true)
+ assert(not n:IsShown())
+ assert(app.playBreak(1,1))
+ assert(not n:IsShown())
+ app.tune(2,true,1)
+ assert(n:IsShown())
+ cmd("mini")
+ assert(not n:IsShown())
+ app.tune(1,false)
+ app.db.frequencyOrder=oldOrder
+ cmd("classic")
+ print("Compact tuning, hidden notices, metadata, fade, opt-out and break suppression passed")
+end
 local v=WoWFMVolume
 levels.Sound_EnableSoundWhenGameIsInBG="0"
 assert(changes==0 and not v.enabled)
