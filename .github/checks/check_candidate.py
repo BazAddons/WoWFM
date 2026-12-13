@@ -19,8 +19,10 @@ def check(package, checkout, tag=None):
         root = addons/'WoWFM'
         with ZipFile(package) as archive:
             names = [p for p in archive.namelist() if not p.endswith('/')]
-            if any(p.lower().endswith(('.ttf','.otf')) for p in names):
-                raise ValueError('Receiver uses client and SharedMedia fonts only')
+            # The only font shipped is BazLib's DorisPP; everything else comes
+            # from the client or SharedMedia.
+            if any(p.lower().endswith(('.ttf','.otf')) and p!='WoWFM/Skin/Assets/DORISBR.TTF' for p in names):
+                raise ValueError('Only BazLib\'s DorisPP font may be packaged')
             if len(set(names)) != len(names) or set(names) != expected:
                 raise ValueError(('Duplicate or unexpected package contents',set(names)^expected))
             for name in names:

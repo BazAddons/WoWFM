@@ -37,7 +37,7 @@ def check(path):
     function StopSound() end
     timers={}
     C_Timer={NewTimer=function(delay,callback)
-        local t={delay=delay,callback=callback,Cancel=function(self) self.cancelled=true end}
+        local t={delay=delay,callback=callback,Cancel=function(self) self.canceled=true end}
         table.insert(timers,t)
         return t
     end}

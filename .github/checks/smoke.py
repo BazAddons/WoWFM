@@ -165,6 +165,12 @@ function checkDial(band,x,powered)
 end
 methods.GetNormalTexture=widget
 Minimap,UIParent,GameTooltip=widget(),widget(),widget()
+Minimap:SetSize(140,140) -- BazLib's launcher places its button by the minimap's size
+-- The minimap button is BazLib's launcher; its live tooltip runs on a ticker.
+function hoverTick()
+ local ticker=app.launcher.ticker
+ if ticker:IsShown() then ticker.scripts.OnUpdate(ticker,.3) end
+end
 UIParent:SetSize(1280,720)
 centerX,centerY=640,360
 SOUNDKIT={IG_MAINMENU_OPTION_CHECKBOX_ON=856}
@@ -200,7 +206,7 @@ function CreateFrame(kind,name,parent,template)
  return f
 end
 C_Timer={After=function(_,fn) fn() end,NewTimer=function(seconds,fn)
- timer={seconds=seconds,Cancel=function(self) self.cancelled=true end,callback=fn}
+ timer={seconds=seconds,Cancel=function(self) self.canceled=true end,callback=fn}
  return timer
 end}
 function PlaySoundFile(path) return path~='bad',42 end
@@ -293,7 +299,7 @@ local function finishProgram()
   assert(app.track==link.follow and timer.seconds==link.follow.seconds)
   local songTimer=timer
   linkTimer.callback()
-  assert(timer==songTimer and not songTimer.cancelled)
+  assert(timer==songTimer and not songTimer.canceled)
  end
  timer.callback()
 end
@@ -319,7 +325,7 @@ for id,station in ipairs(app.stations) do
   end
   assert(app.track==station.tracks[1])
   cmd('power')
-  assert(timer.cancelled and not app.track)
+  assert(timer.canceled and not app.track)
  end
 end
 cmd('1')
@@ -328,7 +334,7 @@ local saved=app.track
 local skin=app.settings._optionsTables["WoWFM-display"].func().args.skin
 for _,style in ipairs({"brass","cherry","smoke","auto"}) do
  skin.set(nil,style)
- assert(app.db.skin==style and timer==old and app.track==saved and not old.cancelled)
+ assert(app.db.skin==style and timer==old and app.track==saved and not old.canceled)
  for i=1,16 do assert(trim[i].visible==(style~="brass")) end
  assert(WoWFMClassic.face.texture:find(style=="brass" and "Panel.tga" or "Forever.tga"))
  assert(WoWFMClassic.face.tint[2]==WoWFMCompact.face.tint[2])
@@ -338,23 +344,23 @@ cmd('dj off')
 assert(timer==old and app.track==saved)
 cmd('next')
 local current=timer
-assert(old.cancelled and current~=old and app.track==app.stations[1].tracks[3].clean)
+assert(old.canceled and current~=old and app.track==app.stations[1].tracks[3].clean)
 old.callback()
-assert(timer==current and not timer.cancelled)
+assert(timer==current and not timer.canceled)
 cmd('dj always')
 assert(#displays==2)
 for _,display in ipairs(displays) do
  display.scripts.OnEnter(display)
  display.scripts.OnClick(display,'RightButton')
  local item=app.recentPrograms()[1].item
- assert(current.cancelled and (app.track.intro or (not item.clean and item==app.track and not item.isBreak)))
+ assert(current.canceled and (app.track.intro or (not item.clean and item==app.track and not item.isBreak)))
  current=timer
 end
 cmd('dj auto')
 cmd('4')
 local talk=timer
 current.callback()
-assert(timer==talk and not talk.cancelled)
+assert(timer==talk and not talk.canceled)
 assert(app.track.title=='The Auction House Report - Four Gold')
 assert(app.track.episode=='Four Gold')
 cmd('guide')
@@ -371,10 +377,10 @@ assert(report.genre.text=="Talk radio" and report.program.text=="Now • Four Go
 report.genre.clipped=false
 report.scripts.OnEnter()
 assert(GameTooltip.lines[3]==app.track.title and GameTooltip.lines[5]==app.preview(4).title)
-assert(timer==talk and not talk.cancelled)
+assert(timer==talk and not talk.canceled)
 cmd('next')
 local nextEpisode=app.stations[4].tracks[3] or app.stations[4].tracks[1]
-assert(talk.cancelled and timer~=talk and app.track==nextEpisode)
+assert(talk.canceled and timer~=talk and app.track==nextEpisode)
 assert(GameTooltip.lines[3]==nextEpisode.title and report.program.text=='Now • '..nextEpisode.episode)
 local _,therapy=app.preview(4)
 assert(therapy.episode=='Let the Mage Finish' and GameTooltip.lines[5]==therapy.title)
@@ -384,7 +390,7 @@ stationGuide:Hide()
 assert(not GameTooltip:IsShown())
 local therapyTimer=timer
 talk.callback()
-assert(app.track==therapy and timer==therapyTimer and not therapyTimer.cancelled)
+assert(app.track==therapy and timer==therapyTimer and not therapyTimer.canceled)
 local _,lake=app.preview(4)
 assert(lake.title=='Goldshire After Dark - A Real Lake')
 therapyTimer.callback()
@@ -398,7 +404,7 @@ local songs=app.stations[3].tracks
 app.stations[3].tracks={app.track}
 local single=timer
 cmd('next')
-assert(timer==single and not single.cancelled)
+assert(timer==single and not single.canceled)
 app.stations[3].tracks=songs
 cmd('power')
 talk.callback()
@@ -417,7 +423,7 @@ local previousTimer=app.track and timer
 local savedEight=app.stations[8].tracks
 app.stations[8].tracks={}
 cmd('8')
-assert(not app.track and (not previousTimer or previousTimer.cancelled))
+assert(not app.track and (not previousTimer or previousTimer.canceled))
 cmd('guide')
 assert(guideRows[8].program.text=='Off air')
 app.stations[8].tracks=savedEight
@@ -441,7 +447,7 @@ assert(app.track.title=='A')
 timer.callback()
 assert(app.track.title=='B')
 cmd('power')
-assert(timer.cancelled and not app.on and not app.track)
+assert(timer.canceled and not app.on and not app.track)
 breaks.set(nil,'three')
 for id=1,8 do
  local spots=app.stations[id].breaks
@@ -481,7 +487,7 @@ assert(app.track.follow)
 cmd('2')
 local other=timer
 interrupted.callback()
-assert(interrupted.cancelled and timer==other and not other.cancelled)
+assert(interrupted.canceled and timer==other and not other.canceled)
 app.db.lastPlayed[1]=nil
 app.db.altNext[first.path]=true
 local savedPath=first.alternate.path
@@ -519,41 +525,41 @@ stationGuide.scripts.OnUpdate()
 assert(row.genre.text~=original and GameTooltip.lines[1]:find(row.genre.text))
 clock=1550
 row.scripts.OnClick(row,'LeftButton')
-assert(not app.sync and stationGuide:IsShown() and timer==prior and not prior.cancelled)
+assert(not app.sync and stationGuide:IsShown() and timer==prior and not prior.canceled)
 clock=nil
 stationGuide.scripts.OnUpdate()
 row.scripts.OnClick(row,'LeftButton')
-assert(row.program.text=='Clock unavailable' and timer==prior and not prior.cancelled)
+assert(row.program.text=='Clock unavailable' and timer==prior and not prior.canceled)
 back.scripts.OnClick()
 assert(not stationGuide.scripts.OnUpdate and sharedButton.visible and row.genre.text==app.stations[1].genre)
 clock=902
 cmd('liveguide')
 local selected=app.livePreview(1)
 row.scripts.OnClick(row,'LeftButton')
-assert(prior.cancelled and app.sync.live and app.preview(1)==selected and app.db.station==1)
+assert(prior.canceled and app.sync.live and app.preview(1)==selected and app.db.station==1)
 assert(not stationGuide:IsShown() and not stationGuide.scripts.OnUpdate)
 local held=timer
 cmd('liveguide')
 row.scripts.OnClick(row,'LeftButton')
-assert(timer==held and not held.cancelled)
+assert(timer==held and not held.canceled)
 cmd('4')
 cmd('guide')
 prior=timer
 sharedButton.scripts.OnEnter(sharedButton)
-assert(GameTooltip.lines[3]:find('In ') and prior==timer and not prior.cancelled)
+assert(GameTooltip.lines[3]:find('In ') and prior==timer and not prior.canceled)
 clock=903
 sharedButton.scripts.OnUpdate(sharedButton)
 local predictedLive=app.livePreview(4)
 sharedButton.scripts.OnClick(sharedButton,'RightButton')
-assert(prior.cancelled and app.sync.live and app.preview(4)==predictedLive and not app.track)
+assert(prior.canceled and app.sync.live and app.preview(4)==predictedLive and not app.track)
 assert(not sharedButton.scripts.OnUpdate and not GameTooltip:IsShown())
 local queued=timer
 cmd("live 1")
-assert(queued.cancelled and app.sync.live and app.db.station==1)
+assert(queued.canceled and app.sync.live and app.db.station==1)
 queued.callback()
 assert(app.sync.live and not app.track)
 cmd("power")
-assert(not app.sync and timer.cancelled)
+assert(not app.sync and timer.canceled)
 cmd("sync 4")
 assert(app.sync.target==960 and app.on and not app.track and app.db.station==4)
 app.db.timeLeft=true
@@ -564,7 +570,7 @@ assert(not miniFill.visible and not miniRail.visible and miniLabels[3].text==app
 login.scripts.OnEnter(login)
 assert(GameTooltip.lines[1]=="Shared start in 0:57" and GameTooltip.lines[2]==app.preview(4).title)
 clock=904
-login.scripts.OnUpdate(login,.3)
+hoverTick()
 assert(GameTooltip.lines[1]=="Shared start in 0:56")
 clock=960
 app.db.timeLeft=nil
@@ -595,9 +601,9 @@ programRows[1].scripts.OnClick()
 assert(app.track==actualEpisodes[9])
 local ninth=timer
 cmd('shows 0')
-assert(timer==ninth and not ninth.cancelled)
+assert(timer==ninth and not ninth.canceled)
 cmd('shows 9')
-assert(ninth.cancelled and app.track==actualEpisodes[9] and app.db.station==4)
+assert(ninth.canceled and app.track==actualEpisodes[9] and app.db.station==4)
 cmd('shows')
 assert(nav[1]:IsShown() and programRows[1].item==actualEpisodes[9])
 assert(programRows[2].item==actualEpisodes[10] and programRows[2].title.text=="In Big Letters")
@@ -605,10 +611,10 @@ cmd('shows 10')
 assert(app.track==actualEpisodes[10] and app.db.station==4)
 local tenth=timer
 cmd('shows '..(#actualEpisodes+1))
-assert(timer==tenth and not tenth.cancelled)
+assert(timer==tenth and not tenth.canceled)
 assert(programRows[3].item==actualEpisodes[11] and programRows[3].title.text=="Nobody Look")
 cmd('shows 11')
-assert(tenth.cancelled and app.track==actualEpisodes[11])
+assert(tenth.canceled and app.track==actualEpisodes[11])
 assert(programRows[4].item==actualEpisodes[12] and programRows[4].title.text=="Standing Room Only")
 cmd('shows 12')
 assert(app.track==actualEpisodes[12] and app.db.station==4)
@@ -650,16 +656,16 @@ assert(programRows[7].item==episodes[7] and programRows[7].title.text=="Two Feet
 assert(programRows[7].detail.text=="Looking for Group Therapy" and programRows[7].time.text=="1:44")
 assert(not programRows[8]:IsShown() and not nav[2]:IsShown())
 programRows[7].scripts.OnEnter()
-assert(GameTooltip.text==episodes[7].title and timer==beforeBrowse and not timer.cancelled)
+assert(GameTooltip.text==episodes[7].title and timer==beforeBrowse and not timer.canceled)
 back.scripts.OnClick()
 assert(not library:IsShown() and guideRows[4]:IsShown() and not GameTooltip:IsShown())
 guideRows[4].scripts.OnClick(nil,'RightButton')
 programRows[7].scripts.OnClick()
-assert(app.track==episodes[7] and beforeBrowse.cancelled and not stationGuide:IsShown())
+assert(app.track==episodes[7] and beforeBrowse.canceled and not stationGuide:IsShown())
 local picked=timer
 cmd('shows')
 programRows[7].scripts.OnClick()
-assert(picked.cancelled and app.track==episodes[7] and timer~=picked)
+assert(picked.canceled and app.track==episodes[7] and timer~=picked)
 picked.callback()
 assert(app.track==episodes[7])
 timer.callback()
@@ -679,9 +685,9 @@ cmd('sync 4')
 local waiting=timer
 cmd('guide')
 guideRows[2].scripts.OnClick(nil,'RightButton')
-assert(app.sync and timer==waiting and not timer.cancelled)
+assert(app.sync and timer==waiting and not timer.canceled)
 programRows[2].scripts.OnClick()
-assert(not app.sync and waiting.cancelled and app.track.title==app.stations[2].tracks[2].title)
+assert(not app.sync and waiting.canceled and app.track.title==app.stations[2].tracks[2].title)
 episodes[10].path='bad'
 app.tune(4,true,10)
 assert(app.problem and not app.track and app.db.station==4)
@@ -693,7 +699,7 @@ assert(not order.get())
 cmd('4')
 local active=timer
 order.set(nil,true)
-assert(timer==active and not timer.cancelled)
+assert(timer==active and not timer.canceled)
 checkDial('AM',299.4176,true)
 cmd('power')
 checkDial('AM',299.4176,false)
@@ -744,10 +750,10 @@ do
  assert(nav[1]:IsShown() and programRows[2].item==actualEpisodes[10] and original==timer)
  cmd('breaks')
  programRows[3].scripts.OnEnter()
- assert(GameTooltip.lines[1]:find('Play once') and timer==original and not original.cancelled)
+ assert(GameTooltip.lines[1]:find('Play once') and timer==original and not original.canceled)
  local last=app.db.lastBreak[4]
  programRows[3].scripts.OnClick()
- assert(original.cancelled and app.track==app.stations[4].breaks[3] and not stationGuide:IsShown())
+ assert(original.canceled and app.track==app.stations[4].breaks[3] and not stationGuide:IsShown())
  original.callback()
  assert(app.track.isBreak and app.db.lastBreak[4]==last and app.db.noBreaks)
  finishProgram()
@@ -760,7 +766,7 @@ do
  cmd('breaks 5')
  assert(app.mix and timer==mixTimer and swap.text=='Songs')
  cmd('breaks 5 2')
- assert(not app.mix and mixTimer.cancelled and app.track.title=='Dedications • Two Hinges')
+ assert(not app.mix and mixTimer.canceled and app.track.title=='Dedications • Two Hinges')
  cmd('next')
  assert(app.db.station==5 and not app.track.isBreak)
  cmd('sync 4')
@@ -772,18 +778,18 @@ do
  local playNormally=PlaySoundFile
  function PlaySoundFile() return false end
  programRows[2].scripts.OnClick()
- assert(stationGuide:IsShown() and app.sync and timer==pending and not pending.cancelled)
+ assert(stationGuide:IsShown() and app.sync and timer==pending and not pending.canceled)
  PlaySoundFile=playNormally
  cmd('breaks 4 3')
  pending.callback()
- assert(not app.sync and pending.cancelled and app.track==app.stations[4].breaks[3])
+ assert(not app.sync and pending.canceled and app.track==app.stations[4].breaks[3])
  for id=1,8 do
   local station=app.stations[id]
   for n,clip in ipairs(station.breaks) do
    local before=timer
    local upcoming=app.preview(id)
    cmd('breaks '..id)
-   assert(timer==before and not before.cancelled)
+   assert(timer==before and not before.canceled)
    while nav[1]:IsShown() do nav[1].scripts.OnClick() end
    for p=2,math.ceil(n/8) do nav[2].scripts.OnClick() end
    local row=programRows[(n-1)%8+1]
@@ -796,10 +802,10 @@ do
     nav[1].scripts.OnClick()
     assert(programRows[8]:IsShown() and programRows[8].index==8)
     nav[2].scripts.OnClick()
-    assert(row.item==clip and timer==before and not before.cancelled)
+    assert(row.item==clip and timer==before and not before.canceled)
    end
    row.scripts.OnClick()
-   assert(before.cancelled and app.db.station==id and app.track==clip and timer.seconds==clip.seconds)
+   assert(before.canceled and app.db.station==id and app.track==clip and timer.seconds==clip.seconds)
    finishProgram()
    assert(app.track.title==upcoming.title and not app.track.isBreak)
   end
@@ -839,7 +845,7 @@ do
  back.scripts.OnClick()
  assert(programRows[1].title.text=="Am I the Ninja?" and timer==previous)
  programRows[1].scripts.OnClick()
- assert(app.track==actualEpisodes[1] and previous.cancelled)
+ assert(app.track==actualEpisodes[1] and previous.canceled)
  local last,spot=app.db.lastPlayed[4],app.db.lastBreak[4]
  cmd("next")
  assert(app.track==actualEpisodes[9])
@@ -852,7 +858,7 @@ do
  cmd("series 0")
  cmd("series invalid")
  cmd("series 1 6")
- assert(timer==held and not held.cancelled)
+ assert(timer==held and not held.canceled)
  cmd("stories 1 2")
  cmd("series 1")
  assert(app.track==actualEpisodes[9] and app.storyBookmark(1)==2)
@@ -943,13 +949,13 @@ do
  assert(GameTooltip.lines[1]:find("Arena Showers"))
  programRows[2].scripts.OnClick(nil,"RightButton")
  assert(programRows[5].title.text=="Three Sixteens" and programRows[5].detail.text=="Booty Bay Beats")
- assert(timer==active and not active.cancelled)
+ assert(timer==active and not active.canceled)
  programRows[4].scripts.OnClick()
- assert(active.cancelled and app.story.index==4 and app.story.number==2)
+ assert(active.canceled and app.story.index==4 and app.story.number==2)
  local held=timer
  cmd("stories 1 99")
  cmd("stories invalid")
- assert(timer==held and not held.cancelled)
+ assert(timer==held and not held.canceled)
  cmd("next")
  assert(app.track.title=="Bay News • Three Sixteens")
  held.callback()
@@ -995,7 +1001,7 @@ do
  local pending=timer
  cmd("stories 3 2")
  pending.callback()
- assert(pending.cancelled and not app.sync and app.story.index==2)
+ assert(pending.canceled and not app.sync and app.story.index==2)
  cmd("mix")
  assert(not app.story and app.mix)
  cmd("stories 1")
@@ -1016,7 +1022,7 @@ do
  local abandoned=timer
  cmd("4")
  abandoned.callback()
- assert(abandoned.cancelled and not app.story and app.on)
+ assert(abandoned.canceled and not app.story and app.on)
  cmd("power")
 end
 
@@ -1056,7 +1062,7 @@ do
  local held=timer
  cmd("resume 5")
  cmd("resume invalid")
- assert(timer==held and not held.cancelled)
+ assert(timer==held and not held.canceled)
  local marks=app.db.storyBookmarks
  marks[app.stories[5].title]="Retired chapter"
  assert(not app.storyBookmark(5))
@@ -1112,7 +1118,7 @@ do
  guideRows[3].scripts.OnLeave()
  stationGuide.Refresh()
  playMix.scripts.OnClick()
- assert(app.mix and held==timer and not held.cancelled and not stationGuide:IsShown())
+ assert(app.mix and held==timer and not held.canceled and not stationGuide:IsShown())
  local session=app.mix
  cmd("mix edit")
  mixAll.scripts.OnClick()
@@ -1138,7 +1144,7 @@ do
  cmd("1")
  held=timer
  cmd("mix")
- assert(held.cancelled and app.mix and (app.db.station==3 or app.db.station==7))
+ assert(held.canceled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
  assert(guideRows[1].program.text=="11 songs • 32:44" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
@@ -1178,7 +1184,7 @@ do
  picked.scripts.OnMouseDown()
  picked.scripts.OnClick()
  assert(not nav[1]:IsShown() and programRows[1].item==before[10].item)
- assert(app.mixNext()==before[10].item and timer==active and not active.cancelled)
+ assert(app.mixNext()==before[10].item and timer==active and not active.canceled)
  local spot=programRows[3]
  spot.scripts.OnMouseDown()
  spot.scripts.OnClick()
@@ -1219,7 +1225,7 @@ do
  cmd("guide")
  assert(mixButton:IsShown())
  mixButton.scripts.OnClick()
- assert(not stationGuide:IsShown() and timer==original and not original.cancelled and app.mix)
+ assert(not stationGuide:IsShown() and timer==original and not original.canceled and app.mix)
  local previous
  for round=1,24 do
   local seen={}
@@ -1250,14 +1256,14 @@ do
  end
  local held=timer
  cmd("mix")
- assert(not app.mix and timer==held and not held.cancelled)
+ assert(not app.mix and timer==held and not held.canceled)
  breaks.set(nil,'off')
  cmd("3")
  cmd("mix")
  local predicted=app.mixNext()
  local skipped=timer
  cmd("next")
- assert(skipped.cancelled and app.track.title==predicted.title)
+ assert(skipped.canceled and app.track.title==predicted.title)
  skipped.callback()
  assert(app.track.title==predicted.title)
  cmd(tostring(app.db.station))
@@ -1267,12 +1273,12 @@ do
  assert(not app.mix and app.sync)
  local pending=timer
  cmd("mix")
- assert(pending.cancelled and not app.sync and app.mix and app.track)
+ assert(pending.canceled and not app.sync and app.mix and app.track)
  pending.callback()
  assert(app.mix and app.db.station~=4)
  for n=1,count do finishProgram() assert(not app.track.isBreak) end
  cmd("power")
- assert(not app.mix and not app.on and timer.cancelled)
+ assert(not app.mix and not app.on and timer.canceled)
  local normal=PlaySoundFile
  local calls=0
  function PlaySoundFile() calls=calls+1 assert(calls<=3*count) return false end
@@ -1328,7 +1334,7 @@ do
  assert(elapsed.text==string.format("-%d:%02d",math.floor(left/60),left%60))
  assert(faceText[3].text==elapsed.text)
  prefs.hideProgress.set(nil,false)
- assert(not miniRail.visible and not miniFill.visible and timer==held and not held.cancelled)
+ assert(not miniRail.visible and not miniFill.visible and timer==held and not held.canceled)
  assert(elapsed.text:sub(1,1)=="-")
  prefs.timeLeft.set(nil,false)
  assert(elapsed.text:sub(1,1)~="-" and timer==held)
@@ -1391,7 +1397,7 @@ do
  assert(GameTooltip.text==app.track.title)
  title.maxChars=nil
  WoWFMPanel.scripts.OnEvent(WoWFMPanel,"UI_SCALE_CHANGED")
- assert(title.text==app.track.title and timer==held and not held.cancelled)
+ assert(title.text==app.track.title and timer==held and not held.canceled)
  faceText[4].maxChars=nil
  app.track.title=saved
  GameTooltip:Hide()
@@ -1422,8 +1428,8 @@ do
  assert(GameTooltip.lines[3]:find("The Lion's Rest") and GameTooltip.lines[3]:find("Two Hinges"))
  local stamp=GameTooltip.lines[1]
  uptime=uptime+1
- login.scripts.OnUpdate(login,.3)
- assert(stamp~=GameTooltip.lines[1] and timer==held and not held.cancelled)
+ hoverTick()
+ assert(stamp~=GameTooltip.lines[1] and timer==held and not held.canceled)
  held.callback()
  assert(GameTooltip.text:find("The Lion's Rest") and GameTooltip.lines[3]:find("One More Pass"))
  timer.callback()
@@ -1431,7 +1437,7 @@ do
  timer.callback()
  assert(GameTooltip.lines[1]=="Standby" and not app.on)
  login.scripts.OnClick(login,"MiddleButton")
- assert(stationGuide:IsShown() and not login.scripts.OnUpdate and not GameTooltip:IsShown())
+ assert(stationGuide:IsShown() and not app.launcher.ticker:IsShown() and not GameTooltip:IsShown())
  stationGuide:Hide()
  breaks.set(nil,'three')
  local dj=app.db.dj
@@ -1441,7 +1447,7 @@ do
  login.scripts.OnEnter(login)
  assert(GameTooltip.lines[1]:find("Song in") and GameTooltip.lines[2]==app.track.title)
  uptime=uptime+app.track.intro+.2
- login.scripts.OnUpdate(login,.3)
+ hoverTick()
  assert(GameTooltip.lines[1]:find("FM Mix"))
  finishProgram()
  finishProgram()
@@ -1452,8 +1458,8 @@ do
  assert(GameTooltip.lines[2]==due.title and GameTooltip.lines[3]:find(app.mixNext().title,1,true))
  GameTooltip:SetOwner(guideRows[1],"ANCHOR_RIGHT")
  GameTooltip:SetText("Another tooltip")
- login.scripts.OnUpdate(login,.3)
- assert(not login.scripts.OnUpdate and GameTooltip:IsShown() and GameTooltip.text=="Another tooltip")
+ hoverTick()
+ assert(not app.launcher.ticker:IsShown() and GameTooltip:IsShown() and GameTooltip.text=="Another tooltip")
  GameTooltip:Hide()
  cmd("power")
  app.db.dj=dj
@@ -1558,7 +1564,7 @@ do
  assert(option.get()=="loop")
  local lead=timer
  option.set(nil,"standby")
- assert(timer==lead and not lead.cancelled and option.get()=="standby")
+ assert(timer==lead and not lead.canceled and option.get()=="standby")
  lead.callback()
  assert(app.track==only.clean and app.on and app.afterSolo(3)=="standby")
  displays[1].scripts.OnEnter(displays[1])
@@ -1621,7 +1627,7 @@ do
  for _,b in ipairs(powerButtons) do
   for _,expected in ipairs({"end",15,30,60,false}) do
    b.scripts.OnClick(b,"RightButton")
-   assert((app.sleepMinutes or app.sleep or false)==expected and not program.cancelled)
+   assert((app.sleepMinutes or app.sleep or false)==expected and not program.canceled)
    if type(expected)=="number" then assert(app.sleepLabel()=="Standby in "..expected.." min") end
   end
  end
@@ -1630,17 +1636,17 @@ do
  cmd("sleep 181")
  cmd("sleep 0")
  cmd("sleep 1.2")
- assert(timer==old and old.seconds==10800 and not old.cancelled)
+ assert(timer==old and old.seconds==10800 and not old.canceled)
  cmd("sleep 2")
  local alarm=timer
  uptime=uptime+61
- assert(app.sleepLabel()=="Standby in 1 min" and old.cancelled)
+ assert(app.sleepLabel()=="Standby in 1 min" and old.canceled)
  cmd("2")
  old.callback()
- assert(app.on and app.sleep and program.cancelled)
+ assert(app.on and app.sleep and program.canceled)
  WoWFMPanel:Hide()
  alarm.callback()
- assert(not app.on and not app.sleep and timer.cancelled)
+ assert(not app.on and not app.sleep and timer.canceled)
  cmd("stories 1 1")
  cmd("sleep end")
  timer.callback()
@@ -1651,7 +1657,7 @@ do
  cmd("power")
  cmd("shows 2")
  stale.callback()
- assert(app.on and stale.cancelled and app.storyBookmark(1,app.series)==1)
+ assert(app.on and stale.canceled and app.storyBookmark(1,app.series)==1)
  cmd("sleep end")
  timer.callback()
  assert(not app.on)
@@ -1703,7 +1709,7 @@ do
  assert(GameTooltip.lines[1]:find(left.." left in story",1,true))
  login.scripts.OnLeave(login)
  prefs.hideProgress.set(nil,false)
- assert(visible()==0 and not miniRail.visible and timer==held and not timer.cancelled)
+ assert(visible()==0 and not miniRail.visible and timer==held and not timer.canceled)
  prefs.hideProgress.set(nil,true)
  cmd("dj off")
  assert(time.text=="-"..left and timer==held)
@@ -1802,7 +1808,7 @@ do
  assert(app.db.station==5 and app.upcomingBreak(5))
  local held=timer
  breaks.set(nil,"two")
- assert(timer==held and not held.cancelled and not app.upcomingBreak(5))
+ assert(timer==held and not held.canceled and not app.upcomingBreak(5))
  timer.callback()
  assert(app.mix.finished==1 and app.upcomingBreak(app.db.station))
  breaks.set(nil,"two")
@@ -1839,7 +1845,7 @@ do
  assert(programRows[1].item==app.stories[6] and timer==held and app.sync)
  programRows[1].scripts.OnClick(nil,"RightButton")
  programRows[4].scripts.OnClick()
- assert(held.cancelled and app.story.number==6 and app.story.index==4)
+ assert(held.canceled and app.story.number==6 and app.story.index==4)
  cmd("power")
  cmd("breaks 8")
  programRows[1].scripts.OnClick(nil,"RightButton")
@@ -1882,7 +1888,7 @@ do
  assert(programRows[1].item==actualEpisodes[1] and not nav[3]:IsShown())
  back.scripts.OnClick()
  assert(programRows[8].item==actualEpisodes[1] and nav[3].text=="Refresh")
- assert(timer==held and not held.cancelled)
+ assert(timer==held and not held.canceled)
  held.callback()
  assert(app.recentPrograms()[1].item==actualEpisodes[17])
  assert(programRows[1].item==actualEpisodes[8] and programRows[8].item==actualEpisodes[1])
@@ -1923,11 +1929,11 @@ do
  held=timer
  unavailable[link.version.path]=true
  programRows[2].scripts.OnClick()
- assert(stationGuide:IsShown() and held==timer and not held.cancelled and app.story.index==2)
+ assert(stationGuide:IsShown() and held==timer and not held.canceled and app.story.index==2)
  assert(app.recentPrograms()[2]==link)
  unavailable={}
  programRows[2].scripts.OnClick()
- assert(held.cancelled and not app.story and app.storyBookmark(6)==2 and app.track==only.alternate)
+ assert(held.canceled and not app.story and app.storyBookmark(6)==2 and app.track==only.alternate)
  timer.callback()
  assert(app.track==only.clean and app.recentPrograms()[1].version==only.alternate)
  cmd("sync 4")
@@ -1935,7 +1941,7 @@ do
  cmd("recent")
  assert(app.sync and timer==held and programRows[1].slot.version==only.alternate)
  programRows[1].scripts.OnClick()
- assert(not app.sync and held.cancelled and app.track==only.alternate)
+ assert(not app.sync and held.canceled and app.track==only.alternate)
  cmd("power")
  assert(not app.db.recent and #app.recentPrograms()==16)
  assert(app.previousSong().version==only.alternate)
@@ -1950,12 +1956,12 @@ do
  held=timer
  unavailable[only.alternate.path]=true
  cmd("back")
- assert(timer==held and not held.cancelled and stationGuide:IsShown())
+ assert(timer==held and not held.canceled and stationGuide:IsShown())
  unavailable={}
  shiftDown=true
  nav[3].scripts.OnClick()
  shiftDown=nil
- assert(app.track==only.alternate and not stationGuide:IsShown() and held.cancelled)
+ assert(app.track==only.alternate and not stationGuide:IsShown() and held.canceled)
  cmd("power")
 end
 do
@@ -1977,7 +1983,7 @@ do
  ctrl(programRows[4])
  cmd("shows")
  for i=1,8 do ctrl(programRows[i]) end
- assert(app.sync and timer==held and not held.cancelled)
+ assert(app.sync and timer==held and not held.canceled)
  ctrl(login)
  assert(#app.favoritePrograms()==10 and nav[2]:IsShown())
  programRows[1].scripts.OnClick(nil,"RightButton")
@@ -1995,16 +2001,16 @@ do
  ctrl(displays[1])
  assert(programRows[1].slot.version==song.clean and not programRows[2]:IsShown())
  programRows[1].scripts.OnClick(nil,"LeftButton")
- assert(held.cancelled and app.track==song.clean and app.track.title==song.title)
+ assert(held.canceled and app.track==song.clean and app.track.title==song.title)
  app.db.favorites=restored
- cmd("favourites")
+ cmd("favorites")
  local episode=programRows[1].item
  programRows[1].scripts.OnClick(nil,"LeftButton")
  assert(app.track==episode and app.db.station==4)
  held=timer
  ctrlDown=true
  displays[2].scripts.OnClick(nil,"RightButton")
- assert(not app.favoriteIndex(4,episode) and timer==held and not held.cancelled)
+ assert(not app.favoriteIndex(4,episode) and timer==held and not held.canceled)
  displays[1].scripts.OnClick(nil,"RightButton")
  assert(app.favoriteIndex(4,episode)==1 and timer==held and app.track==episode)
  ctrlDown=nil
@@ -2013,8 +2019,8 @@ end
 do
  local watch,live,calls,fail,last=nil,{},0,false
  C_Timer.NewTicker=function(delay,fn)
-  assert(delay==.5 and (not watch or watch.cancelled))
-  watch={pulse=fn,Cancel=function(self) self.cancelled=true end}
+  assert(delay==.5 and (not watch or watch.canceled))
+  watch={pulse=fn,Cancel=function(self) self.canceled=true end}
   return watch
  end
  C_Sound={IsPlaying=function(h) return live[h]==true end}
@@ -2028,7 +2034,7 @@ do
  function StopSound(h) live[h]=nil end
  local function pulse(dt)
   uptime=uptime+(dt or .5)
-  assert(not watch.cancelled)
+  assert(not watch.canceled)
   watch.pulse()
  end
  cmd("dj off")
@@ -2044,7 +2050,7 @@ do
  for i=1,60 do pulse() end
  live[1]=true
  pulse()
- assert(calls==1 and timer==old and not old.cancelled and app.elapsed()==45.5)
+ assert(calls==1 and timer==old and not old.canceled and app.elapsed()==45.5)
  assert(app.track==song and app.db.lastPlayed[1]==cursorBefore)
  app.db.restartLostAudio=true
  live[1]=nil
@@ -2055,7 +2061,7 @@ do
  live[1]=nil
  pulse()
  pulse()
- assert(calls==2 and last==song.path and old.cancelled and timer.seconds==song.seconds)
+ assert(calls==2 and last==song.path and old.canceled and timer.seconds==song.seconds)
  assert(app.db.station==1 and app.track==song and app.elapsed()==0 and not WoWFMPanel:IsShown())
  old.callback()
  assert(calls==2)
@@ -2079,7 +2085,7 @@ do
  pulse(.05)
  assert(calls==4)
  cmd("power")
- assert(watch.cancelled)
+ assert(watch.canceled)
  watch.pulse()
  assert(not app.on and calls==4)
  cmd("dj always")
@@ -2091,14 +2097,14 @@ do
   uptime=uptime+chapter.intro
   -- Exercise a compact recovery after the actual handoff in test_compact.
   cmd("resume")
-  assert(hold.cancelled)
+  assert(hold.canceled)
  else
   app.setSleep("end")
   live[calls]=nil
   pulse(chapter.intro+12)
   pulse()
   assert(last==chapter.clean.path and timer.seconds==chapter.clean.seconds)
-  assert(app.sleep=="end" and hold.cancelled)
+  assert(app.sleep=="end" and hold.canceled)
   timer.callback()
   assert(not app.on)
  end
@@ -2109,12 +2115,12 @@ do
  live[calls]=nil
  pulse(10)
  pulse()
- assert(old.cancelled and app.track==show and app.db.station==4 and last==show.path)
+ assert(old.canceled and app.track==show and app.db.station==4 and last==show.path)
  local before=calls
  cmd("resume")
  assert(calls==before+1 and last==show.path and app.track==show)
  cmd("power")
- assert(watch.cancelled and not next(live))
+ assert(watch.canceled and not next(live))
  app.db.restartLostAudio=nil
  print("Alt-Tab continuity and optional audio recovery passed for hidden receiver, retries, mix, story, sleep and talk")
 end
@@ -2221,7 +2227,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==130 and app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(linesCount==130 and app.mix==session and held==app.track and timer==old and not old.canceled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All")
 
@@ -2262,12 +2268,12 @@ row.scripts.OnEnter()
 assert(GameTooltip.lines[1]=="Pip Fusewire & the House Guests")
 row.scripts.OnLeave()
 row.detail.maxChars=nil
-assert(app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(app.mix==session and held==app.track and timer==old and not old.canceled)
 cmd("find 106.7 mom’s")
 assert(not findBox.focus and row.saved:IsShown())
 fail=true
 row.scripts.OnClick(row,"LeftButton")
-assert(app.mix==session and held==app.track and timer==old and not old.cancelled)
+assert(app.mix==session and held==app.track and timer==old and not old.canceled)
 fail=false
 cmd("songs twice")
 assert(row.item.title=="Going Twice")
@@ -2293,7 +2299,7 @@ do
   shiftDown=nil
   assert(app.followUp and app.followUp.number==14 and app.track==version)
   cmd("follow")
-  assert(not app.followUp and timer==current and not current.cancelled)
+  assert(not app.followUp and timer==current and not current.canceled)
   cmd("follow")
   if version.follow then
    timer.callback()
@@ -2364,7 +2370,7 @@ do
  WoWFMStudio.scripts.OnUpdate(WoWFMStudio,.1)
  assert(heights()~=before and timer==active and bars[25].visible)
  cmd("classic")
- assert(timer==active and not active.cancelled)
+ assert(timer==active and not active.canceled)
  cmd("studio")
  cmd("power")
  assert(not bars[25].visible)
@@ -2401,7 +2407,7 @@ do
  assert(n.alpha>0 and n.alpha<1)
  n.scripts.OnUpdate(n,.3)
  app.refresh()
- assert(not n:IsShown() and not held.cancelled)
+ assert(not n:IsShown() and not held.canceled)
  app.tune(4,true,1)
  assert(n:IsShown() and n.title.text==app.track.episode)
  prefs.hideNowPlaying.set(nil,false)

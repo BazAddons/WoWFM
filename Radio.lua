@@ -770,7 +770,7 @@ function app.followStory(number)
     if number==0 or (app.followUp and app.followUp.number==number) then
         app.followUp=nil
         app.refresh()
-        return true,"Story follow cancelled."
+        return true,"Story follow canceled."
     end
     local index=app.followChapter(number)
     if not index then return false,"No following chapter available for this program." end

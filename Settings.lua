@@ -5,17 +5,30 @@ app.settings = host
 local function media()
     return LibStub and LibStub("LibSharedMedia-3.0",true)
 end
+-- DorisPP from WoW FM's own copy (BazLib's settings theme), so it is
+-- offered whether or not anything else registers it with SharedMedia.
+local function dorisPath()
+    local theme=host.Skin and host.Skin.Theme
+    if not (theme and theme.FontFaces) then return nil end
+    for _,face in ipairs(theme.FontFaces()) do
+        if face.key=="baz" then return face.path end
+    end
+end
 local function choices()
     local list={stock="WoW default"}
+    if dorisPath() then list.doris="DorisPP" end
     if UNIT_NAME_FONT then list.names="WoW unit names" end
     local lib=media()
     if lib then
-        for _,name in ipairs(lib:List("font")) do list["lsm:"..name]=name end
+        for _,name in ipairs(lib:List("font")) do
+            if not (list.doris and name:lower():gsub("%s",""):find("dorispp")) then list["lsm:"..name]=name end
+        end
     end
     return list
 end
 local function selected(key)
     if key=="doris" then
+        if dorisPath() then return "doris" end
         for id,name in pairs(choices()) do
             if name:lower():gsub("%s","")=="dorispp" then return id end
         end
@@ -26,6 +39,7 @@ end
 local function path(key)
     key=selected(key)
     if key=="names" then return UNIT_NAME_FONT end
+    if key=="doris" then return dorisPath() end
     local lib=media()
     if key and key:sub(1,4)=="lsm:" and lib then return lib:Fetch("font",key:sub(5),true) end
 end
