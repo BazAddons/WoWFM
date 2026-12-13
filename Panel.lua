@@ -763,7 +763,7 @@ function app.refresh()
     studio.Refresh(i,state,text)
     guide.Refresh()
     tick()
-    if map and GameTooltip:IsOwned(map) then refreshMap() end
+    if app.launcher then app.launcher:RefreshTooltip() end
     for _,display in ipairs({screen,expand}) do
         if GameTooltip:IsOwned(display) then display:GetScript("OnEnter")(display) end
     end
@@ -777,7 +777,18 @@ for _,f in ipairs({full,mini}) do
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel",function(_,delta) app.step(delta>0 and 1 or -1) end)
 end
-map = button(Minimap,0,0,32,32,"WoW FM",toggle)
+-- The minimap button comes from BazLib's launcher: its look, dragging
+-- around the minimap, its live tooltip and the minimap / compartment / off
+-- choice. What the tooltip says and what each click does are WoW FM's.
+local mapClick
+app.launcher = app.BazLauncher:Create({
+    name = "WoW FM", icon = "Interface\\Icons\\INV_Misc_EngGizmos_20",
+    store = function() return app.db or WoWFMDB end,
+    click = function(which) mapClick(which) end,
+    defaultAngle = 225,
+    description = "Where to open WoW FM from: a minimap button, the addon compartment menu, or neither. If the compartment menu is unavailable, its option uses the minimap button. /wowfm always works.",
+})
+map = app.launcher:GetButton()
 local lastStamp
 local function mapStatus()
     local item=app.track
@@ -815,39 +826,17 @@ refreshMap=function(stamp)
     GameTooltip:AddLine("Shift-click • Recently played",.82,.76,.62)
     GameTooltip:AddLine("Ctrl-click • Favorites",.82,.76,.62)
     GameTooltip:AddLine("Right-click • Settings",.82,.76,.62)
-    GameTooltip:Show()
 end
-local function leaveMap(self)
-    self:SetScript("OnUpdate",nil)
-    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-end
-local function updateMap(self,dt)
-    if not GameTooltip:IsOwned(self) then leaveMap(self) return end
-    self.tipDelay=self.tipDelay+dt
-    if self.tipDelay<.25 then return end
-    self.tipDelay=0
-    local stamp=mapStatus()
-    if stamp~=lastStamp then refreshMap(stamp) end
-end
-map:SetScript("OnEnter",function(self)
-    if not app.db then return end
-    local x=self:GetCenter()
-    GameTooltip:SetOwner(self,x and x>UIParent:GetWidth()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-    refreshMap()
-    self.tipDelay=0
-    self:SetScript("OnUpdate",updateMap)
-end)
-map:SetScript("OnLeave",leaveMap)
-map:SetScript("OnHide",leaveMap)
-map:RegisterForClicks("LeftButtonUp","RightButtonUp","MiddleButtonUp")
-map:SetScript("OnClick",function(_,which)
-    leaveMap(map)
+-- Live: rebuilt whenever the status line changes while you hover.
+app.launcher.options.tooltip = function() if app.db then refreshMap() end end
+app.launcher.options.tooltipKey = function() return app.db and mapStatus() end
+function mapClick(which)
     if which=="RightButton" then app.openSettings()
     elseif which=="MiddleButton" then show(false) guide:Show()
     elseif IsControlKeyDown() then favorites()
     elseif IsShiftKeyDown() then recent()
     else toggle() end
-end)
+end
 function app.centerRadio()
     app.db.x,app.db.y = 0,0
     show(app.db.compact)
@@ -865,22 +854,10 @@ function app.applyPreferences()
     end
     full:ApplySkin(app.db.skin)
     mini:ApplySkin(app.db.skin)
-    map:SetShown(not app.db.hideMap)
     full:EnableMouseWheel(not app.db.noWheel)
     mini:EnableMouseWheel(not app.db.noWheel)
     app.refresh()
 end
-map:ClearAllPoints()
-map:SetPoint("CENTER",Minimap,"BOTTOMLEFT",20,25)
-map:SetNormalTexture("Interface\\Icons\\INV_Misc_EngGizmos_20")
-map:GetNormalTexture():SetSize(21,21)
-map:GetNormalTexture():ClearAllPoints()
-map:GetNormalTexture():SetPoint("CENTER")
-local ring = map:CreateTexture(nil,"OVERLAY")
-ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-ring:SetSize(54,54)
-ring:SetPoint("TOPLEFT",1,-1)
-map:SetFrameLevel(Minimap:GetFrameLevel()+8)
 map:RegisterEvent("PLAYER_LOGIN")
 map:SetScript("OnEvent",function()
     WoWFMDB = WoWFMDB or {}
@@ -889,9 +866,15 @@ map:SetScript("OnEvent",function()
     app.db.storyHome=nil
     if not stations[app.db.station] then app.db.station = 1 end
     if app.db.click == nil then app.db.click = true end
+    -- The old "Show minimap button" toggle becomes the launcher choice.
+    if app.db.hideMap ~= nil then
+        if app.db.launcherMode == nil then app.db.launcherMode = app.db.hideMap and "off" or "minimap" end
+        app.db.hideMap = nil
+    end
     app.tune(app.db.station,false)
     app.installSettings()
     app.applyPreferences()
+    app.launcher:Initialize()
     if not app.db.seen then app.db.seen = true show(false) end
 end)
 SLASH_WOWFM1 = "/wowfm"
@@ -982,7 +965,7 @@ SlashCmdList.WOWFM = function(msg)
     elseif cmd == "power" then power()
     elseif cmd == "mini" then show(true)
     elseif cmd == "reset" then app.db.x,app.db.y = 0,0 show(false)
-    elseif cmd == "map" then app.db.hideMap = not app.db.hideMap app.applyPreferences()
+    elseif cmd == "map" then app.launcher:SetMode(app.launcher:GetMode() == "minimap" and "off" or "minimap")
     elseif cmd == "click" then
         app.db.click = not app.db.click
         print("WoW FM tuning sound "..(app.db.click and "on" or "off"))

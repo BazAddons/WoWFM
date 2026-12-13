@@ -116,7 +116,11 @@ function app.installSettings()
     end
     fontChoice("headingFont","Heading font")
     fontChoice("bodyFont","Text font")
-    toggle("display","hideMap","Show minimap button",true)
+    entries[#entries+1] = {section="display", key="launcherMode", label="Open WoW FM from",
+        order=#entries+2, type="select", values=app.launcher.values,
+        sorting={"minimap","compartment","off"}, desc=app.launcher.description,
+        get=function() return app.launcher:GetMode() end,
+        set=function(_,value) app.launcher:SetMode(value) end}
     toggle("display","hideNowPlaying","Show now playing when the receiver is hidden",true)
     toggle("display","locked","Lock radio position")
     toggle("display","hideProgress","Show track progress",true)
