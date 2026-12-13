@@ -1,3 +1,9 @@
+# WoW FM v003
+
+- DorisPP is offered for the heading and text fonts without any other addon installed.
+- More fonts to choose from: the game's other faces, such as Narrow and Morpheus, join WoW default, DorisPP and any SharedMedia fonts. Your current choices carry over.
+- The minimap button can now be dragged around the minimap or moved into the addon compartment. The "Show minimap button" setting becomes "Open WoW FM from", and a hidden button stays hidden. The live now-playing tooltip and every click stay as they were.
+
 # WoW FM v002
 
 Eight new songs bring the radio to 78 songs and 24 Trade Chat AM episodes.
