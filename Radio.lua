@@ -1247,9 +1247,11 @@ end
 
 -- The game lets a sound play on through a reload or logout unless it is
 -- stopped, so cut the program and any DJ voice the moment you leave.
-local leaving=CreateFrame("Frame")
-leaving:RegisterEvent("PLAYER_LOGOUT")
-leaving:SetScript("OnEvent",function()
-    if voiceHandle then StopSound(voiceHandle) voiceHandle=nil end
-    if handle then StopSound(handle) end
-end)
+if CreateFrame then
+    local leaving=CreateFrame("Frame")
+    leaving:RegisterEvent("PLAYER_LOGOUT")
+    leaving:SetScript("OnEvent",function()
+        if voiceHandle then StopSound(voiceHandle) voiceHandle=nil end
+        if handle then StopSound(handle) end
+    end)
+end

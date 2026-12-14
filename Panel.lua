@@ -14,6 +14,12 @@ local function panel(name, w, h, file)
     f:RegisterForDrag("LeftButton")
     -- Hanging from the top, mid-drag, and stuck to the top while dragging.
     local hanging, moving, stuck, updateHangers, pulledFree
+    -- Dragging runs on its own frame, so the radio's own OnUpdate (its
+    -- clock) keeps running through and after a drag.
+    local dragger = CreateFrame("Frame")
+    local function Drive(fn)
+        dragger:SetScript("OnUpdate", fn and function() fn(f) end or nil)
+    end
     -- While the compact radio hangs from the top it is stuck there: a drag
     -- slides it along the top edge until you pull down past STICK, then it
     -- comes free and follows the mouse.
@@ -36,7 +42,7 @@ local function panel(name, w, h, file)
         self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
         if not stuck then
             self:StartMoving()
-            self:SetScript("OnUpdate",Free)
+            Drive(Free)
         end
     end
     -- Dragging freely, it is pulled up to the top as soon as it comes
@@ -51,7 +57,7 @@ local function panel(name, w, h, file)
             self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
             local cx,cy = Cursor()
             stuck = {cx=cx,cy=cy,x=x,y=y}
-            self:SetScript("OnUpdate",Stuck)
+            Drive(Stuck)
         elseif pulledFree and top and screen and screen-top>STICK then
             pulledFree = nil
         end
@@ -65,16 +71,16 @@ local function panel(name, w, h, file)
             local cx,cy = Cursor()
             local x,y = self:GetCenter()
             stuck = {cx=cx,cy=cy,x=x,y=y}
-            self:SetScript("OnUpdate",Stuck)
+            Drive(Stuck)
             return
         end
         self:StartMoving()
-        if updateHangers then self:SetScript("OnUpdate",Free) end
+        if updateHangers then Drive(Free) end
     end)
     f:SetScript("OnDragStop", function(self)
         moving, stuck, pulledFree = nil, nil, nil
         self:StopMovingOrSizing()
-        if updateHangers then self:SetScript("OnUpdate",nil) end
+        if updateHangers then Drive(nil) end
         if app.db.locked then return end
         local x,y = self:GetCenter()
         -- The compact radio sticks to the top of the screen: let go near
@@ -942,7 +948,8 @@ miniPower:SetScript("OnMouseWheel",function(self,delta)
 end)
 for _,receiver in ipairs({full,mini}) do
     receiver:SetScript("OnUpdate",updateClock)
-    receiver:SetScript("OnShow",function()
+    -- Hooked, not set: the bar has its own OnShow for its hangers.
+    receiver:HookScript("OnShow",function()
         if toast then toast:Hide() end
         tick()
     end)

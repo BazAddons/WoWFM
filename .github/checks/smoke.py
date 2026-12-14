@@ -99,6 +99,11 @@ function methods:RegisterForClicks(left,right)
  if right=="RightButtonUp" and (self.width==240 or self.width==276) then table.insert(displays,self) end
 end
 function methods:SetScript(k,f) self.scripts[k]=f end
+-- Like the game: a hook runs after whatever handler is there, now or later set.
+function methods:HookScript(k,f)
+ local old=self.scripts[k]
+ self.scripts[k]=old and function(...) old(...) f(...) end or f
+end
 function methods:GetScript(k) return self.scripts[k] end
 function methods:Show()
  local old=self.visible
@@ -368,6 +373,14 @@ for _,style in ipairs({"forever","auto"}) do
  -- (4 corners, 2 edges, 4 ends and 6 tiles of wood)
  assert((shown[WoWFMCompact] or 0)==16+2)
  assert(WoWFMClassic.face.texture:find("Forever.tga"))
+end
+-- Dragging the bar leaves its clock running.
+do
+ local clock=WoWFMCompact.scripts.OnUpdate
+ assert(clock)
+ WoWFMCompact.scripts.OnDragStart(WoWFMCompact)
+ WoWFMCompact.scripts.OnDragStop(WoWFMCompact)
+ assert(WoWFMCompact.scripts.OnUpdate==clock)
 end
 -- A finish saved before they were removed reads as the Forever radio.
 app.db.skin="cherry"
