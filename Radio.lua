@@ -8,25 +8,48 @@ local write=C_CVar and C_CVar.SetCVar or SetCVar
 local volume,enabled="Sound_MusicVolume","Sound_EnableMusic"
 local background="Sound_EnableSoundWhenGameIsInBG"
 local radioBus
-local function releaseBackground(bus)
-    if bus.changedBackground then
-        bus.changedBackground=nil
-        if tonumber(read(background))==1 then write(background,0) end
+-- Keep playing when the game is in the background, on every channel, while
+-- the radio is on. Whatever the player had is put back when it stops.
+local changedBackground,playing
+local function releaseBackground()
+    if changedBackground then
+        changedBackground=nil
+        if read and write and tonumber(read(background))==1 then write(background,0) end
     end
 end
 function app.applyBackground()
-    if not radioBus then return end
+    if not playing or not (read and write) then return end
     if app.db.noBackground then
-        releaseBackground(radioBus)
-    elseif not radioBus.changedBackground and tonumber(read(background))==0 then
-        radioBus.changedBackground=true
+        releaseBackground()
+    elseif not changedBackground and tonumber(read(background))==0 then
+        changedBackground=true
         write(background,1)
     end
 end
 local function supported()
     return read and write and PlayMusic and StopMusic
 end
+-- Which of the game's sound channels the radio plays on. Music is the
+-- usual one: WoW FM borrows it while the radio plays, with its own volume,
+-- and hands it back afterwards. The others play alongside the game's own
+-- sound, and the volume knob is then that channel's game volume.
+app.CHANNELS={
+    Music={volume="Sound_MusicVolume",enabled="Sound_EnableMusic",label="Music"},
+    Master={volume="Sound_MasterVolume",enabled="Sound_EnableAllSound",label="Master"},
+    SFX={volume="Sound_SFXVolume",enabled="Sound_EnableSFX",label="Sound effects"},
+    Ambience={volume="Sound_AmbienceVolume",enabled="Sound_EnableAmbience",label="Ambience"},
+    Dialog={volume="Sound_DialogVolume",enabled="Sound_EnableDialog",label="Dialog"},
+}
+function app.channel()
+    local c=app.db and app.db.channel
+    return app.CHANNELS[c] and c or "Music"
+end
 function app.radioLevel()
+    local c=app.channel()
+    if c~="Music" then
+        local v=read and write and tonumber(read(app.CHANNELS[c].volume))
+        return v and math.min(1,math.max(0,v))
+    end
     if not supported() then return end
     local v=app.db and tonumber(app.db.radioVolume)
     if not v then
@@ -37,21 +60,36 @@ function app.radioLevel()
     return math.min(1,math.max(0,v))
 end
 function app.setRadioLevel(n)
-    if not app.db or not supported() then return end
+    if not app.db then return end
+    local c=app.channel()
+    if c~="Music" then
+        if read and write then write(app.CHANNELS[c].volume,math.min(1,math.max(0,n))) end
+        return
+    end
+    if not supported() then return end
     app.db.radioVolume=math.min(1,math.max(0,n))
     if radioBus then write(volume,app.db.radioVolume) end
 end
 function app.restoreMusic()
+    playing=nil
+    releaseBackground()
     if not radioBus then return end
     local old=radioBus
     radioBus=nil
-    releaseBackground(old)
     -- Restore while the silent loop still owns the soundtrack.
     if old.enabled==0 then write(enabled,0) end
     write(volume,old.volume)
     if old.loop then StopMusic() end
 end
 local function playFile(path)
+    local c=app.channel()
+    if c~="Music" then
+        -- Hand the music channel back if the radio was using it.
+        if radioBus then app.restoreMusic() end
+        playing=true
+        app.applyBackground()
+        return PlaySoundFile(path,c)
+    end
     local opened=false
     if not radioBus then
         local level=app.radioLevel()
@@ -67,6 +105,7 @@ local function playFile(path)
                 return false
             end
             radioBus.loop=true
+            playing=true
             app.applyBackground()
             opened=true
         end
@@ -1205,3 +1244,12 @@ function app.step(delta)
     end
     app.tune((app.db.station - 1 + delta) % #app.stations + 1, true)
 end
+
+-- The game lets a sound play on through a reload or logout unless it is
+-- stopped, so cut the program and any DJ voice the moment you leave.
+local leaving=CreateFrame("Frame")
+leaving:RegisterEvent("PLAYER_LOGOUT")
+leaving:SetScript("OnEvent",function()
+    if voiceHandle then StopSound(voiceHandle) voiceHandle=nil end
+    if handle then StopSound(handle) end
+end)

@@ -67,6 +67,14 @@ function app.installSettings()
             set=function(_, value) db.dj=value app.refresh() end,
     }
     toggle("play","click","Play a sound when tuning")
+    entries[#entries+1] = {
+        section="play",key="channel",label="Sound channel",order=#entries+2,type="select",
+        values=function() local t={} for k,c in pairs(app.CHANNELS) do t[k]=c.label end return t end,
+        sorting={"Music","Master","SFX","Ambience","Dialog"},
+        desc="Which of the game's sound channels the radio plays on. Changes start with the next program.",
+        get=function() return app.channel() end,
+        set=function(_,value) db.channel=value app.applyPreferences() end,
+    }
     toggle("play","noBackground","Keep game audio on while tabbed out during radio playback",true)
     toggle("play","restartLostAudio","Restart the recording if WoW reports audio loss")
     toggle("play","noShuffle","Shuffle local stations and breaks",true)
@@ -92,8 +100,8 @@ function app.installSettings()
     }
     entries[#entries+1] = {
         section="display",key="skin",label="Radio skin",order=1,type="select",
-        values={auto="Studio",forever="Forever radio",brass="Original brass",cherry="Redridge cherry",smoke="Blackrock smoke"},
-        get=function() return db.skin or "auto" end,
+        values={auto="Studio",forever="Forever radio"},
+        get=function() return (db.skin or "auto")=="auto" and "auto" or "forever" end,
         set=function(_,value) db.skin=value app.applyPreferences() end,
     }
     local function fontChoice(key,label)
@@ -136,50 +144,205 @@ function app.installSettings()
     end
     tab("play","Playback",1,"DJ changes begin with the next song. Talk shows always include their hosts.")
     tab("display","Receiver",2,"Both radio sizes share a position. Right-click the minimap button to return here.")
+    -- The manual. {setting:key} prints a setting's label from the spec
+    -- above, so the two can't drift apart.
     host:RegisterUserGuide(addon,{
-        title="WoW FM",intro="Eight stations from across Azeroth.",
+        title="WoW FM",intro="Eight radio stations from across Azeroth, with DJs, talk shows and stories. Everything plays from the addon itself.",
         pages={
-            {title="Tuning in",blocks={{type="list",items={
-                "Use /wowfm to show or hide the radio. Closing it leaves the broadcast playing.",
-                "Hover over the minimap button for the current program, time left and next broadcast. Middle-click for the station guide or right-click for settings.",
-                "Use /wowfm studio for the portrait receiver or /wowfm classic for the horizontal radio. Receiver settings include heading and text fonts from SharedMedia.",
-                "Click power to stop playback. Choose a preset or type /wowfm 1 through /wowfm 8 to tune in.",
-                "Right-click power to stop after this program, in 15, 30 or 60 minutes, or to cancel. Use /wowfm sleep 45 for a custom timer.",
-                "Gold marks above the scale show available stations. Enable frequency tuning in Playback to move up the dial from AM through FM. Preset numbers stay the same.",
-                "Click the full display for the station guide. Right-click either display to skip on stations with multiple tracks.",
-                "While playing, WoW FM keeps game audio on when you switch windows. This includes other game sounds. Disable the option in Playback to use your normal background setting.",
-                "The program clock keeps running when you switch windows. If the sound device disconnects, /wowfm resume restarts the recording. Automatic restart is optional and may replay a song after Alt-Tab.",
-                "Click Mix or use /wowfm mix to shuffle FM songs. Right-click the display to skip. Click Mix again to stay on the current station.",
-                "On FM stations with one song, Playback can repeat the station, continue into your saved FM Mix or stop after the song. Leaving Mix keeps the current station until you retune. Shared broadcasts follow their schedule.",
-                "Right-click Mix or use /wowfm mix edit to choose at least two FM stations. Play mix saves your selection. Back cancels. Power off to return to your starting preset.",
-                "While mixing, click Mix queue in the guide or type /wowfm queue. Click a song to move it up next. Scheduled breaks still play.",
-                "Choose a station break every 1, 2, 3 or 5 completed programs in Playback, or choose Off. A change restarts the count. Shared starts and Live stay at three.",
-                "Right-click a station in the guide to browse its lineup. Use /wowfm shows for Trade Chat AM. Click a title to start it locally, or Back to keep listening.",
-                "Shift-click either display or the minimap button for Recently played. Click a title to replay its last version locally. Shift-click Refresh or type /wowfm back to replay the previous song locally. The last 16 distinct programs are kept until reload.",
-                "Ctrl-click a program in the guide to save or remove it. Ctrl-click the display or minimap button to open Favorites. Save from Recently played to keep the DJ version you heard.",
-                "Choose Breaks in a lineup for station IDs, news and dedications. Use /wowfm breaks 4 to browse Trade Chat AM or /wowfm breaks 4 3 to hear The Other End.",
-                "To play an episode directly, add its number. For example, /wowfm shows 9 starts Everything Else.",
-                "Right-click an episode for its series, or type /wowfm series. Click a series to start or resume it. Right-click to pick an episode. The receiver stops after the finale.",
-                "Right-click a song or break for related stories. Shift-right-click a talk episode. Hover over a title to see which stories include it.",
-                "Shift-right-click the receiver display or use /wowfm follow to play the rest of a story after the current program. Repeat to cancel. Shared broadcasts keep their schedule.",
-                "Open Stories in Trade Chat AM or type /wowfm stories. Click to start or resume from the beginning of the saved chapter. Right-click to pick any chapter. Right-click the receiver display to skip ahead.",
-                "In Receiver, turn on whole-story progress for chapter marks and a clock covering the full story or series. During DJ introductions the clock counts down to the song.",
-                "For story 2, /wowfm resume 2 returns to the saved chapter and /wowfm stories 2 starts over. Finishing clears that story's bookmark.",
-                "Now marks the active broadcast. Next shows what starts when you tune in. Hover over a station for the full title, duration and DJ intro.",
-                "The minus button switches to compact mode. Click the compact display to restore the radio.",
-                "Long titles appear in sections every four seconds. Hover for the full title. In Receiver, turn on time remaining to count down the current program on either radio.",
-            }}}},
-            {title="Shared start (experimental)",blocks={{type="list",items={
-                "Use the same addon release as your friends. During the same minute, all type /wowfm sync 4 for Trade Chat AM or substitute another preset.",
-                "The radio waits for the next server minute. Everyone starts at the first track, with the same station mixes and breaks.",
-                "Use Live in the guide or /wowfm liveguide to compare the next starts. Click a row to join. For Trade Chat AM you can also use /wowfm live 4. Audio stops until the next full program.",
-                "Skips are disabled during the session. Choose any preset to return to your personal rotation. Use power to cancel.",
-            }}}},
-            {title="Reception",blocks={{type="list",items={
-                "Use /wowfm settings to change DJ introductions, tuning and display preferences.",
-                "Each station remembers its last title. Returning starts the next track.",
-                "If you see No Signal, check Master sound and the installed Audio folder. Select the preset again to retry.",
-            }}}},
+            {title="Getting started",blocks={
+                {type="list",items={
+                    "Type **/wowfm** to show or hide the radio. **/radio** works too, unless another addon already uses it.",
+                    "Pick a preset, or type **/wowfm 1** through **/wowfm 8**.",
+                    "Close the radio and the broadcast keeps playing.",
+                    "Click **power** to stop. Your normal game music comes back.",
+                }},
+                {type="table",columns={"Preset","Station","Plays"},rows={
+                    {"1","Booty Bay Beats • 101.3 FM","Hip hop and R&B"},
+                    {"2","Blackrock Radio • 106.7 FM","Rock and metal"},
+                    {"3","Stormwind Hits • 99.1 FM","Pop and dance"},
+                    {"4","Trade Chat AM • 1337 AM","Talk and comedy"},
+                    {"5","The Lion's Rest • 92.5 FM","Folk and acoustic"},
+                    {"6","Spiritwalker Radio • 95.7 FM","Soul and blues"},
+                    {"7","Netherwave • 107.9 FM","Electronic"},
+                    {"8","Graveyard Shift • 103.1 FM","Darkwave"},
+                }},
+                {type="note",style="tip",text="Each station remembers the last thing it played. Come back to it and the next track starts."},
+            }},
+            {title="The receiver",blocks={
+                {type="paragraph",text="There are two looks. **Studio** is a bar with a drawer that slides down from under it, holding the host, the level meter, a tuning dial, what's up next and the presets. **Forever radio** is a classic horizontal radio. Switch with **/wowfm studio** and **/wowfm classic**, or pick one under {setting:skin}."},
+                {type="h3",text="Tuning"},
+                {type="list",items={
+                    "Click a preset button to jump to that station.",
+                    "Scroll the mouse wheel over the radio to step through stations.",
+                    "On the compact radio, left-click the station icon for the next station and right-click for the previous one.",
+                    "Gold marks above the scale show where the stations are.",
+                }},
+                {type="paragraph",text="Turn on {setting:frequencyOrder} to move up the dial from AM through FM instead of by preset number. The preset numbers stay the same."},
+                {type="h3",text="The display"},
+                {type="table",columns={"Click the display","What it does"},rows={
+                    {"Click","Studio: slides the drawer open or shut. Classic: opens the station guide (full radio) or restores the full radio (compact)."},
+                    {"Right-click","Skips to the next track, on stations with more than one."},
+                    {"Shift-click","Opens Recently played."},
+                    {"Ctrl-click","Opens Favorites."},
+                    {"Ctrl-right-click","Saves or removes what's playing as a favorite."},
+                    {"Shift-right-click","Follows the rest of a story after this program."},
+                }},
+                {type="list",items={
+                    "Classic: the **minus** button shrinks the radio to compact mode. Click the compact display to bring the full radio back.",
+                    "Point at the bar and an X appears in its corner to close it. Escape leaves it on screen.",
+                    "Turn the mouse wheel over the bar's power button to change the volume.",
+                    "Long titles scroll by in parts every four seconds. Hover for the whole title.",
+                    "**Now** marks what's on the air. **Next** shows what starts when you tune in.",
+                }},
+            }},
+            {title="Sleep timer",blocks={
+                {type="paragraph",text="Right-click **power** to cycle the timer: stop after this program, then 15, 30 or 60 minutes, then off."},
+                {type="paragraph",text="For any other length, type **/wowfm sleep 45** (1 to 180 minutes). **/wowfm sleep end** stops after this program, and **/wowfm sleep off** cancels."},
+            }},
+            {title="The minimap button",blocks={
+                {type="paragraph",text="Hover it to see what's playing, how long is left and what's next."},
+                {type="table",columns={"Click","What it does"},rows={
+                    {"Left-click","Shows or hides the radio."},
+                    {"Middle-click","Opens the station guide."},
+                    {"Shift-click","Opens Recently played."},
+                    {"Ctrl-click","Opens Favorites."},
+                    {"Right-click","Opens settings."},
+                }},
+                {type="paragraph",text="Drag it to move it around the minimap. {setting:launcherMode} can move it into the addon compartment menu, or turn it off. **/wowfm** always works."},
+            }},
+            {title="Station guide",blocks={
+                {type="paragraph",text="Click the full radio's display, middle-click the minimap button, or type **/wowfm guide**."},
+                {type="list",items={
+                    "Hover a station for its full title, length and DJ intro.",
+                    "Right-click a station to browse its lineup. Click a title to play it once, then the station carries on as usual.",
+                    "Choose **Breaks** in a lineup for station IDs, news and dedications.",
+                }},
+                {type="h3",text="Finding something"},
+                {type="paragraph",text="Click **Find** in the guide and type part of a title, artist or station. The filters narrow it to Songs, Shows, Breaks or Lines. **Lines** searches the words people sing and say."},
+                {type="table",columns={"Command","Searches"},rows={
+                    {"/wowfm find <words>","Everything, by title, artist or station."},
+                    {"/wowfm songs <words>","Songs only."},
+                    {"/wowfm heard <words>","A line you remember from a song or show."},
+                }},
+            }},
+            {title="FM Mix",blocks={
+                {type="paragraph",text="Mix shuffles songs from several FM stations into one stream."},
+                {type="list",items={
+                    "Click **Mix**, or type **/wowfm mix**, to start. Right-click the display to skip.",
+                    "Click **Mix** again to stay on the station that's playing.",
+                    "Right-click **Mix**, or type **/wowfm mix edit**, to pick at least two FM stations. **Play mix** saves your pick; **Back** cancels.",
+                    "Click **Mix queue** in the guide, or type **/wowfm queue**, to see what's coming. Click a song to play it next.",
+                    "Power off to go back to the preset you started on.",
+                }},
+                {type="note",style="info",text="Talk radio isn't part of the mix. Station breaks still play on their schedule."},
+                {type="h3",text="When a station runs out"},
+                {type="paragraph",text="Two Playback settings decide what happens at the end of an FM station: {setting:solo}, and {setting:afterPass}. Each can repeat the station, carry on into your FM Mix, or stop."},
+            }},
+            {title="Talk shows and stories",blocks={
+                {type="paragraph",text="Trade Chat AM (preset 4) carries the talk shows."},
+                {type="list",items={
+                    "**/wowfm shows** lists the episodes. **/wowfm shows 9** plays episode 9 right away.",
+                    "**/wowfm breaks 4** browses the station's breaks. **/wowfm breaks 4 3** plays break 3.",
+                    "Right-click an episode for its series, or type **/wowfm series**. Click a series to start or resume it; right-click to pick an episode. The radio stops after the finale.",
+                }},
+                {type="h3",text="Stories"},
+                {type="paragraph",text="Songs, shows and breaks connect into stories. Open **Stories** in Trade Chat AM, or type **/wowfm stories**."},
+                {type="list",items={
+                    "Click a story to start it, or resume from the start of your saved chapter. Right-click to pick any chapter.",
+                    "Right-click a song or break for the stories it's in. Shift-right-click a talk episode for the same.",
+                    "Shift-right-click the display, or type **/wowfm follow**, to play the rest of a story after the current program. Do it again to cancel.",
+                    "Right-click the display to skip ahead a chapter.",
+                }},
+                {type="table",columns={"Command","What it does"},rows={
+                    {"/wowfm stories 2","Starts story 2 from the beginning."},
+                    {"/wowfm stories 2 5","Starts story 2 at chapter 5."},
+                    {"/wowfm resume 2","Goes back to your saved chapter of story 2."},
+                    {"/wowfm series 3 2","Plays episode 2 of series 3."},
+                }},
+                {type="paragraph",text="Finishing a story clears its bookmark. Turn on {setting:storyClock} for chapter marks and a clock that covers the whole story. During a DJ intro, the clock counts down to the song."},
+                {type="note",style="tip",text="New here? Try **/wowfm stories 16** for Biscuit and the Tram."},
+            }},
+            {title="Recently played and favorites",blocks={
+                {type="list",items={
+                    "Shift-click the display or the minimap button for **Recently played**. Click a title to hear the same version again.",
+                    "Shift-click **Refresh**, or type **/wowfm back**, to replay the previous song.",
+                    "Ctrl-click a program in the guide to save or remove it. Ctrl-click the display or minimap button to open **Favorites**.",
+                }},
+                {type="note",style="info",text="Recently played keeps the last 16 programs until you reload. Save from Recently played to keep the exact DJ version you heard."},
+            }},
+            {title="Shared start (experimental)",blocks={
+                {type="paragraph",text="Start a station at the same moment as your friends, so you all hear the same thing."},
+                {type="list",items={
+                    "Everyone needs the same version of WoW FM.",
+                    "In the same minute, everyone types **/wowfm sync 4** (or another preset).",
+                    "The radio waits for the next server minute. Then everyone starts at track one, with the same mix and breaks.",
+                }},
+                {type="h3",text="Joining one already running"},
+                {type="paragraph",text="Click **Live** in the guide, or type **/wowfm liveguide**, to compare upcoming starts. Click a row to join. For Trade Chat AM you can also type **/wowfm live 4**. The sound stops until the next full program begins."},
+                {type="note",style="warning",text="Skipping is off during a shared start, and breaks always come every three programs. Pick any preset to go back to your own rotation, or use power to cancel."},
+            }},
+            {title="Settings",blocks={
+                {type="paragraph",text="Type **/wowfm settings** or right-click the minimap button. There are two tabs."},
+                {type="h3",text="Playback"},
+                {type="table",columns={"Setting","What it does"},rows={
+                    {"{setting:dj}","How often a DJ introduces songs. Changes start with the next song. Talk shows always have their hosts."},
+                    {"{setting:click}","A click as you change stations."},
+                    {"{setting:channel}","Which of the game's sound channels the radio plays on. On Music, WoW FM borrows the channel while it plays: zone music goes quiet and the radio's volume knob is its own. On the others, the radio plays alongside the game's music and the knob is that channel's game volume. Changes start with the next program."},
+                    {"{setting:noBackground}","Keeps all game sound on when you switch windows while the radio plays. Turn off to use your usual background sound setting."},
+                    {"{setting:restartLostAudio}","Restarts the recording if your sound device drops out. It may replay part of a song after Alt-Tab."},
+                    {"{setting:noShuffle}","Shuffles songs and breaks on each station."},
+                    {"{setting:breakRate}","A break after every 1, 2, 3 or 5 programs, or Off. Changing it restarts the count."},
+                    {"{setting:noWheel}","Lets the mouse wheel change stations."},
+                    {"{setting:frequencyOrder}","Tunes by dial position instead of preset number."},
+                    {"{setting:solo}","Repeat, continue into FM Mix, or stop after the song."},
+                    {"{setting:afterPass}","Repeat, continue into FM Mix, or stop before repeating."},
+                }},
+                {type="h3",text="Receiver"},
+                {type="table",columns={"Setting","What it does"},rows={
+                    {"{setting:skin}","Studio, or the classic Forever radio."},
+                    {"{setting:headingFont} / {setting:bodyFont}","Fonts for titles and other text. DorisPP, the game's fonts and any SharedMedia fonts are listed."},
+                    {"{setting:launcherMode}","Minimap button, addon compartment menu, or off."},
+                    {"{setting:hideNowPlaying}","A small notice with the current program while the radio is hidden."},
+                    {"{setting:locked}","Stops the radio from being dragged."},
+                    {"{setting:hideProgress}","The progress bar for the current program."},
+                    {"{setting:timeLeft}","Counts down instead of up."},
+                    {"{setting:storyClock}","Chapter marks and a clock for the whole story or series."},
+                    {"{setting:center}","Moves the radio back to the middle of the screen. Both radio sizes share one position."},
+                }},
+            }},
+            {title="Slash commands",blocks={
+                {type="table",columns={"Command","What it does"},rows={
+                    {"/wowfm","Shows or hides the radio."},
+                    {"/wowfm 1 to 8","Tunes to a preset."},
+                    {"/wowfm power","Turns the radio on or off."},
+                    {"/wowfm next","Skips to the next track."},
+                    {"/wowfm studio / classic","Switches radio style."},
+                    {"/wowfm mini","Opens the compact radio."},
+                    {"/wowfm guide","Opens the station guide."},
+                    {"/wowfm find, songs, heard <words>","Searches. See Station guide."},
+                    {"/wowfm mix / mix edit / queue","FM Mix. See FM Mix."},
+                    {"/wowfm shows [episode]","Trade Chat AM episodes."},
+                    {"/wowfm breaks [preset] [number]","Browses or plays station breaks."},
+                    {"/wowfm stories / series / follow","Stories. See Talk shows and stories."},
+                    {"/wowfm resume [story]","Restarts lost sound, or resumes a story by number."},
+                    {"/wowfm recent / favorites","Recently played and Favorites."},
+                    {"/wowfm back","Replays the previous song."},
+                    {"/wowfm sleep [minutes | end | off]","The sleep timer. Alone, it says what's set."},
+                    {"/wowfm dj [auto | always | off]","Sets DJ introductions."},
+                    {"/wowfm sync / live / liveguide","Shared start."},
+                    {"/wowfm click","Turns the tuning sound on or off."},
+                    {"/wowfm map","Shows or hides the minimap button."},
+                    {"/wowfm reset","Moves the radio back to the middle of the screen."},
+                    {"/wowfm settings","Opens settings."},
+                }},
+            }},
+            {title="No sound?",blocks={
+                {type="list",items={
+                    "**No Signal** on the display: check that Master sound is on and that the addon's **Audio** folder was installed. Then pick the preset again.",
+                    "Sound stopped after your audio device changed: type **/wowfm resume**.",
+                }},
+                {type="note",style="info",text="The program clock keeps running while you're in another window, so you come back to where the broadcast is now."},
+            }},
         },
     })
 end

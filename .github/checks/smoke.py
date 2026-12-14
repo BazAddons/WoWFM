@@ -48,30 +48,43 @@ function methods:SetTexture(id)
  return true
 end
 function checkTrim()
- assert(pieces==32)
- for i=17,24 do
+ -- Corners and edges cut from the character select bar; compact frames
+ -- also get a ninth piece, the bar's own wood as their fill.
+ local mine,frames={},0
+ for i=1,#trim do
   local t=trim[i]
-  assert(t.anchors.TOPLEFT[2]==stationGuide and t.anchors.BOTTOMRIGHT[2]==stationGuide)
-  assert(t.texture==trim[i+8].texture)
- end
- assert(trim[20].anchors.TOPLEFT[3]=="TOPLEFT" and trim[20].anchors.BOTTOMRIGHT[3]=="BOTTOMLEFT")
- assert(trim[24].anchors.TOPLEFT[3]=="BOTTOMRIGHT" and trim[24].anchors.BOTTOMRIGHT[5]==0)
- for _,h in ipairs({220,288}) do
-  local function xy(a)
-   return (a[3]:find("RIGHT") and 492 or 0)+a[4], (a[3]:find("BOTTOM") and h or 0)-a[5]
+  if t.texture==8064269 then
+   frames=frames+1
+   local a=t.anchors.TOPLEFT or t.anchors.BOTTOMLEFT or t.anchors.TOPRIGHT or t.anchors.BOTTOMRIGHT
+   if a and a[2]==stationGuide then mine[#mine+1]=t end
   end
-  local area=0
-  for i=17,24 do
-   local x,y=xy(trim[i].anchors.TOPLEFT)
-   local r,b=xy(trim[i].anchors.BOTTOMRIGHT)
-   assert(x>=0 and y>=0 and r<=492 and b<=h and r>x and b>y)
-   assert(r<=24 or x>=468 or b<=24 or y>=h-24)
-   area=area+(r-x)*(b-y)
-  end
-  assert(area==492*h-444*(h-48))
  end
+ -- Six corner pieces (each top corner is a bracket and a short run of
+ -- edge), four edges, and two more per compact frame (fill, dividers).
+ -- The drawer's frame has no hangers: one piece per top corner, plus its fill.
+ -- The bar also has a frame without hangers, for when it isn't at the top.
+ -- Each compact frame draws both ends of the wood in full. The full radio
+ -- and the station guide have 10 pieces each and the bar 2 dividers; the
+ -- hanging bar 17 (6 corners, 4 edges, 6 ends, fill); the bar without
+ -- hangers 16 (4 corners, 2 edges, 4 ends, 2 rows of 3 tiles); the drawer
+ -- 4 corners, 2 edges, 4 ends and 32 rows of 3 tiles.
+ local rows=math.ceil((454-72)/12)
+ assert(frames==10+10+2+17+16+(10+rows*3) and #mine==10)
+ local tl,br,top
+ for _,t in ipairs(mine) do
+  local a,b=t.anchors.TOPLEFT,t.anchors.BOTTOMRIGHT
+  if a and not b and a[3]=="TOPLEFT" and a[4]<0 then tl=t end
+  if b and not a and b[3]=="BOTTOMRIGHT" then br=t end
+  if a and b and a[3]=="TOPLEFT" and b[3]=="TOPRIGHT" then top=t end
+ end
+ -- Corners hang by their own corner, just outside the frame.
+ assert(tl and tl.anchors.TOPLEFT[5]>0)
+ assert(br and br.anchors.BOTTOMRIGHT[4]>0)
+ -- The top edge stretches from one point of the frame to another.
+ assert(top)
+ local before=pieces
  version=120107
- assert(not app.copper(WoWFMPanel,false) and pieces==32)
+ assert(not app.copper(WoWFMPanel,false) and pieces==before)
 end
 local function widget()
     return setmetatable({scripts={},clock=0}, {__index=function(_,k) return methods[k] or function() end end})
@@ -79,11 +92,11 @@ end
 displays={}
 powerButtons={}
 function methods:RegisterForClicks(left,right)
- if right=="RightButtonUp" and (self.width==46 or self.width==26) and self.width==self.height then
+ if right=="RightButtonUp" and (self.width==46 or self.width==40) and self.width==self.height and self~=WoWFMCompactStation then
   table.insert(powerButtons,self)
  end
  if right=="RightButtonUp" and self.width==98 then sharedButton=self end
- if right=="RightButtonUp" and (self.width==204 or self.width==276) then table.insert(displays,self) end
+ if right=="RightButtonUp" and (self.width==240 or self.width==276) then table.insert(displays,self) end
 end
 function methods:SetScript(k,f) self.scripts[k]=f end
 function methods:GetScript(k) return self.scripts[k] end
@@ -174,7 +187,7 @@ end
 UIParent:SetSize(1280,720)
 centerX,centerY=640,360
 SOUNDKIT={IG_MAINMENU_OPTION_CHECKBOX_ON=856}
-function PlaySound(id) assert(id==856) end
+function PlaySound(id) assert(id==856 or id==852) end
 function methods:GetBottom() return 300 end
 function methods:GetHeight() return self.height end
 guideRows,programRows,nav={},{},{}
@@ -236,11 +249,12 @@ assert(WoWFMDB==nil and SLASH_WOWFM1=="/wowfm")
 version=16001
 login.scripts.OnEvent()
 assert(app.db==WoWFMDB and app.db.seen and app.db.station==1)
-assert(WoWFMPanel:IsShown() and not app.on)
+-- The first time, the studio look shows the bar with its drawer slid open.
+assert(WoWFMCompact:IsShown() and not WoWFMPanel:IsShown() and not app.on)
 local cmd=SlashCmdList.WOWFM
-assert(WoWFMStudio:IsShown() and WoWFMPanel.width==360 and WoWFMPanel.height==448)
+assert(WoWFMDrawer:IsShown() and WoWFMDrawer.height==454 and WoWFMStudio.width==453)
 cmd("classic")
-assert(not WoWFMStudio:IsShown() and WoWFMPanel.width==512)
+assert(not WoWFMDrawer:IsShown() and not WoWFMCompact:IsShown() and WoWFMPanel:IsShown() and WoWFMPanel.width==512)
 local shuffle=app.settings._optionsTables["WoWFM-play"].func().args.noShuffle
 assert(shuffle.get())
 shuffle.set(nil,false)
@@ -332,13 +346,33 @@ cmd('1')
 local old=timer
 local saved=app.track
 local skin=app.settings._optionsTables["WoWFM-display"].func().args.skin
-for _,style in ipairs({"brass","cherry","smoke","auto"}) do
+-- Two looks are left; the setting offers only those.
+local looks={}
+for k in pairs(skin.values) do looks[#looks+1]=k end
+table.sort(looks)
+assert(table.concat(looks,",")=="auto,forever")
+for _,style in ipairs({"forever","auto"}) do
  skin.set(nil,style)
- assert(app.db.skin==style and timer==old and app.track==saved and not old.canceled)
- for i=1,16 do assert(trim[i].visible==(style~="brass")) end
- assert(WoWFMClassic.face.texture:find(style=="brass" and "Panel.tga" or "Forever.tga"))
- assert(WoWFMClassic.face.tint[2]==WoWFMCompact.face.tint[2])
+ assert(app.db.skin==style and skin.get()==style and timer==old and app.track==saved and not old.canceled)
+ -- The full radio shows its frame; the bar shows one of its two (not
+ -- hanging here, so the one without hangers).
+ local shown={}
+ for i=1,#trim do
+  local t=trim[i]
+  if t.texture==8064269 and t.visible~=false then
+   for _,a in pairs(t.anchors) do shown[a[2]]=(shown[a[2]] or 0)+1 break end
+  end
+ end
+ assert((shown[WoWFMClassic] or 0)==10)
+ -- plus its two dividers
+ -- (4 corners, 2 edges, 4 ends and 6 tiles of wood)
+ assert((shown[WoWFMCompact] or 0)==16+2)
+ assert(WoWFMClassic.face.texture:find("Forever.tga"))
 end
+-- A finish saved before they were removed reads as the Forever radio.
+app.db.skin="cherry"
+assert(skin.get()=="forever")
+skin.set(nil,"auto")
 cmd("classic")
 cmd('dj off')
 assert(timer==old and app.track==saved)
@@ -1026,6 +1060,21 @@ do
  cmd("power")
 end
 
+-- The radio that was open at logout is open again at login; a closed one stays closed.
+do
+ cmd("mini")
+ login.scripts.OnEvent(login,"PLAYER_LOGOUT")
+ assert(app.db.open==true and app.db.compact==true)
+ WoWFMCompact:Hide()
+ login.scripts.OnEvent()
+ assert(WoWFMCompact:IsShown() and not WoWFMPanel:IsShown())
+ WoWFMCompact:Hide()
+ login.scripts.OnEvent(login,"PLAYER_LOGOUT")
+ assert(app.db.open==false)
+ login.scripts.OnEvent()
+ assert(not WoWFMCompact:IsShown() and not WoWFMPanel:IsShown())
+end
+
 -- Chapter bookmarks survive login, preserve the home preset, and stay independent.
 do
  cmd("2")
@@ -1302,9 +1351,9 @@ end
 -- The compact receiver updates independently when the larger face is hidden.
 do
  local dial,name,title,mode,elapsed=unpack(miniLabels)
- assert(WoWFMCompact.width==302 and WoWFMCompact.height==76)
+ assert(WoWFMCompact.width==453 and WoWFMCompact.height==96)
  assert(dial.point[4]+dial.width/2 < name.point[4]-name.width/2)
- assert(title.width==196 and title.point[4]+title.width/2<265)
+ assert(title.width==240 and title.point[4]+title.width/2<=350)
  assert(mode.point[4]+mode.width/2<miniRail.point[4])
  assert(miniRail.point[4]+miniRail.width<elapsed.point[4]-elapsed.width/2)
  local prefs=app.settings._optionsTables["WoWFM-display"].func().args
@@ -1329,7 +1378,7 @@ do
  uptime=uptime+song.intro-1+(song.seconds-song.intro)/2
  WoWFMCompact.scripts.OnUpdate(WoWFMCompact,.3)
  assert(mode.text=="ON AIR" and miniRail.visible and miniFill.visible)
- assert(math.abs(miniFill.width-44.5)<.001 and elapsed.text:find(":"))
+ assert(math.abs(miniFill.width-62)<.001 and elapsed.text:find(":"))
  local left=math.ceil((song.seconds-song.intro)/2)
  assert(elapsed.text==string.format("-%d:%02d",math.floor(left/60),left%60))
  assert(faceText[3].text==elapsed.text)
@@ -1697,8 +1746,8 @@ do
  local song=reel.chapters[2].item
  assert(visible()==4 and mode.text=="SONG IN" and miniRail.visible)
  check(chapterTicks[1].point[4],126+260*start/reel.seconds)
- check(chapterTicks[2].point[4],89*start/reel.seconds)
- check(miniFill.width,89*start/reel.seconds)
+ check(chapterTicks[2].point[4],124*start/reel.seconds)
+ check(miniFill.width,124*start/reel.seconds)
  uptime=uptime+song.intro+2
  WoWFMCompact.scripts.OnUpdate(WoWFMCompact,.3)
  assert(mode.text=="2/3" and time.text==stamp(math.floor(start+song.intro+2)))
@@ -1714,13 +1763,13 @@ do
  cmd("dj off")
  assert(time.text=="-"..left and timer==held)
  held.callback()
- check(miniFill.width,89*(start+song.seconds)/reel.seconds)
+ check(miniFill.width,124*(start+song.seconds)/reel.seconds)
  assert(mode.text=="3/3" and visible()==4)
  timer.callback()
  assert(visible()==0 and not app.on)
  cmd("stories 9 3")
  local cleanTotal=start+song.clean.seconds+app.track.seconds
- check(miniFill.width,89*(start+song.clean.seconds)/cleanTotal)
+ check(miniFill.width,124*(start+song.clean.seconds)/cleanTotal)
  cmd("series 2 5")
  assert(visible()==8 and mode.text=="5/5")
  assert(time.text=="-"..stamp(math.ceil(app.track.seconds)))
@@ -1775,7 +1824,7 @@ do
     for i,ch in ipairs(story.chapters) do
      assert(app.track==app.storyVersion(ch.item) and app.story.index==i)
      assert(visible()==2*(#story.chapters-1))
-     check(miniFill.width,math.max(1,89*position/total))
+     check(miniFill.width,math.max(1,124*position/total))
      position=position+app.track.seconds
      timer.callback()
     end
@@ -2339,9 +2388,20 @@ end
 do
  local cmd=SlashCmdList.WOWFM
  cmd("studio")
+ cmd("guide")
+ stationGuide:Hide()
+ assert(WoWFMDrawer:IsShown())
+ -- The dial's needle sits on each station's frequency along its band.
+ for id=1,8 do
+  local st=app.stations[id]
+  app.tune(id,true,1)
+  local scale=app.bands[st.band]
+  local want=34+18+(385-36)*(st.frequency-scale.low)/(5*scale.step)
+  assert(math.abs(WoWFMStudio.dialX()-want)<1)
+ end
  local ids={7167,3047,5444,7053,1291,5487,7028,7632}
  local bars={}
- for _,b in ipairs(studioBars) do if b.width==4 then bars[#bars+1]=b end end
+ for _,b in ipairs(studioBars) do if math.abs(b.width-(385/50-2))<.001 then bars[#bars+1]=b end end
  assert(#bars==50)
  for id=1,8 do
   local s=app.stations[id]

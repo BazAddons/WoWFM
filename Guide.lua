@@ -255,7 +255,7 @@ function app.createGuide(parent)
         app.toggleMix()
     end)
     mixButton:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText("FM Mix")
         local ids,count=app.savedMix()
         GameTooltip:AddLine(app.mix and "Click to stay on this station." or "Shuffle "..count.." music stations. Each song plays once per round.",1,.82,0,true)
@@ -272,7 +272,7 @@ function app.createGuide(parent)
     sync:SetText("Shared start")
     sync:RegisterForClicks("LeftButtonUp","RightButtonUp")
     local function describeSync(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText("Shared start (experimental) • "..app.stations[app.db.station].name)
         GameTooltip:AddLine("Left-click to start at track one next server minute. Friends must choose the same preset and minute.",1,.96,.88,true)
         local nextItem,delay,entry=app.livePreview(app.db.station)
@@ -659,7 +659,7 @@ function app.createGuide(parent)
         if station~=recentView or savedView then return end
         if not filter then
             local entry=app.previousSong()
-            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            app.BazShared.TooltipOwner(GameTooltip,self)
             GameTooltip:SetText("Refresh recently played")
             if entry then
                 GameTooltip:AddLine("Shift-click to replay locally",1,.82,0)
@@ -671,7 +671,7 @@ function app.createGuide(parent)
             GameTooltip:Show()
             return
         end
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText(#history.." results • "..modes[filter])
         GameTooltip:AddLine("Click to switch to "..modes[filter%#modes+1],1,.82,0)
         GameTooltip:Show()
@@ -1012,6 +1012,8 @@ function app.createGuide(parent)
         end)
     end
     local function place()
+        -- Placed against whichever radio it is attached to now.
+        local parent=guide:GetParent() or parent
         local x,y=parent:GetCenter()
         local w,h=UIParent:GetWidth(),UIParent:GetHeight()
         local dx,dy=parent:GetWidth()/2,parent:GetHeight()/2

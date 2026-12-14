@@ -2,6 +2,8 @@ local _, app = ...
 local art = "Interface\\AddOns\\WoWFM\\Art\\"
 local stations = app.stations
 local guide
+-- How close to the top of the screen the compact radio snaps up to hang.
+local STICK = 24
 local function panel(name, w, h, file)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetSize(w,h)
@@ -10,16 +12,81 @@ local function panel(name, w, h, file)
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
+    -- Hanging from the top, mid-drag, and stuck to the top while dragging.
+    local hanging, moving, stuck, updateHangers, pulledFree
+    -- While the compact radio hangs from the top it is stuck there: a drag
+    -- slides it along the top edge until you pull down past STICK, then it
+    -- comes free and follows the mouse.
+    local function Cursor()
+        local x,y = GetCursorPosition()
+        local scale = UIParent:GetEffectiveScale()
+        return x/scale, y/scale
+    end
+    local Free
+    local function Stuck(self)
+        local cx,cy = Cursor()
+        local x,y = stuck.x + cx - stuck.cx, stuck.y
+        local pulled = stuck.cy - cy
+        if pulled > STICK then
+            y = y - pulled
+            stuck = nil
+            pulledFree = true
+        end
+        self:ClearAllPoints()
+        self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
+        if not stuck then
+            self:StartMoving()
+            self:SetScript("OnUpdate",Free)
+        end
+    end
+    -- Dragging freely, it is pulled up to the top as soon as it comes
+    -- within STICK, and from there it is stuck as above.
+    function Free(self)
+        local top,screen = self:GetTop(),UIParent:GetTop()
+        if top and screen and screen-top<=STICK and not pulledFree then
+            self:StopMovingOrSizing()
+            local x,y = self:GetCenter()
+            y = y + screen - top
+            self:ClearAllPoints()
+            self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
+            local cx,cy = Cursor()
+            stuck = {cx=cx,cy=cy,x=x,y=y}
+            self:SetScript("OnUpdate",Stuck)
+        elseif pulledFree and top and screen and screen-top>STICK then
+            pulledFree = nil
+        end
+        updateHangers()
+    end
     f:SetScript("OnDragStart", function(self)
         if app.db.locked then return end
         guide:Hide()
+        moving = true
+        if hanging then
+            local cx,cy = Cursor()
+            local x,y = self:GetCenter()
+            stuck = {cx=cx,cy=cy,x=x,y=y}
+            self:SetScript("OnUpdate",Stuck)
+            return
+        end
         self:StartMoving()
+        if updateHangers then self:SetScript("OnUpdate",Free) end
     end)
     f:SetScript("OnDragStop", function(self)
+        moving, stuck, pulledFree = nil, nil, nil
         self:StopMovingOrSizing()
+        if updateHangers then self:SetScript("OnUpdate",nil) end
         if app.db.locked then return end
         local x,y = self:GetCenter()
+        -- The compact radio sticks to the top of the screen: let go near
+        -- it and the radio snaps up to hang from it.
+        local top,screen = self:GetTop(),UIParent:GetTop()
+        if updateHangers and top and screen and screen-top<=STICK then
+            y = y + screen - top
+            self:ClearAllPoints()
+            self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
+        end
         app.db.x, app.db.y = x - UIParent:GetWidth()/2, y - UIParent:GetHeight()/2
+        if updateHangers then updateHangers() end
     end)
     local face=f
     if file=="Panel" then
@@ -29,34 +96,90 @@ local function panel(name, w, h, file)
     end
     local bg = face:CreateTexture(nil,"BACKGROUND")
     local parts = app.copper(face,file=="Mini")
-    function f.ApplySkin(_,skin)
-        local copper = parts and skin~="brass"
-        for _,piece in ipairs(parts or {}) do piece:SetShown(copper) end
+    -- The compact radio has two frames: with hangers while it hangs from
+    -- the top of the screen, and without them anywhere else.
+    local plain = file=="Mini" and parts and app.copper(face,true,true)
+    local function Pieces()
+        local copper = parts
+        local hung = not plain or hanging==true
+        for _,piece in ipairs(parts or {}) do piece:SetShown(copper and hung) end
+        for _,piece in ipairs(plain or {}) do piece:SetShown(copper and not hung) end
+    end
+    if plain then
+        -- Hanging means at the top of the screen, or near enough while
+        -- dragging that letting go would snap it there.
+        updateHangers = function()
+            local top,screen = f:GetTop(),UIParent:GetTop()
+            local now = top and screen and screen-top<=(moving and STICK or 2) or false
+            if now~=hanging then
+                hanging=now
+                Pieces()
+            end
+        end
+        -- Right after a reload the screen isn't laid out when the bar
+        -- shows, so look again once it is.
+        f:HookScript("OnShow",function()
+            updateHangers()
+            C_Timer.After(0,updateHangers)
+            C_Timer.After(.5,updateHangers)
+        end)
+        f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        f:RegisterEvent("UI_SCALE_CHANGED")
+        f:HookScript("OnEvent",function(_,event)
+            if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then updateHangers() end
+        end)
+    end
+    function f.ApplySkin()
+        Pieces()
+        local copper = parts
         bg:ClearAllPoints()
+        bg:SetShown(not (copper and file=="Mini"))
         if copper and file=="Mini" then
-            bg:SetPoint("TOPLEFT",4,-4)
-            bg:SetPoint("BOTTOMRIGHT",-4,4)
-            bg:SetColorTexture(.10,.06,.035,1)
+            -- The frame fills itself with the bar's own wood.
         else
             bg:SetAllPoints()
             bg:SetTexture(art..(copper and "Forever" or file)..".tga")
         end
-        if skin=="cherry" then bg:SetVertexColor(1,.73,.68)
-        elseif skin=="smoke" then bg:SetVertexColor(.65,.78,.91)
-        else bg:SetVertexColor(1,1,1) end
     end
     f:ApplySkin("auto")
     f:Hide()
-    table.insert(UISpecialFrames,name)
+    -- Escape closes the full radio, but not the compact one: that stays
+    -- on screen while you play and is closed with its own X.
+    if file ~= "Mini" then table.insert(UISpecialFrames,name) end
     return f,face
 end
 local full,cabinet = panel("WoWFMPanel",512,256,"Panel")
-local mini = panel("WoWFMCompact",302,76,"Mini")
+local mini = panel("WoWFMCompact",453,96,"Mini")
 local toast
+local studio
+-- In the studio look the bar always shows, and the rest of the radio is a
+-- drawer that slides down from under it; compact means the drawer is shut.
+-- The classic looks swap between their full and compact radios.
+local function studioLook() return not app.db.skin or app.db.skin=="auto" end
+local stack
+-- The guide opens beside whichever radio is on screen: in the studio look,
+-- the bar and drawer together.
+local function attachGuide(host)
+    if guide and guide:GetParent()~=host then
+        guide:SetParent(host)
+        guide:SetFrameLevel(host:GetFrameLevel()+10)
+    end
+end
 local function show(compact)
     full:Hide()
-    mini:Hide()
     app.db.compact = compact
+    if studioLook() then
+        attachGuide(stack)
+        if not mini:IsShown() then
+            mini:ClearAllPoints()
+            mini:SetPoint("CENTER",UIParent,"CENTER",app.db.x or 0,app.db.y or 0)
+            mini:Show()
+        end
+        studio.SetOpen(not compact)
+        return
+    end
+    mini:Hide()
+    attachGuide(full)
     local f = compact and mini or full
     f:ClearAllPoints()
     f:SetPoint("CENTER",UIParent,"CENTER",app.db.x or 0,app.db.y or 0)
@@ -85,8 +208,11 @@ local title = label(cabinet,302,148,174,12)
 -- Cover the engraved PRESETS strip without touching the key lights or knobs.
 local function volumeControl(studio)
     local bar=CreateFrame("Frame",nil,studio or cabinet)
-    bar:SetSize(286,16)
-    bar:SetPoint("CENTER",studio or cabinet,"TOPLEFT",studio and 158 or 256,studio and -340 or -229)
+    -- In the drawer: a speaker, the stat bars' track across the content
+    -- width, and the percent at the right.
+    local width=studio and studio:GetWidth()-68 or 286
+    bar:SetSize(width,studio and 20 or 16)
+    bar:SetPoint("CENTER",studio or cabinet,"TOPLEFT",studio and studio:GetWidth()/2 or 256,studio and -studio.volumeY or -229)
     local function stripe(parent,w,h,x,y,r,g,b)
         local strip=parent:CreateTexture(nil,"BACKGROUND")
         strip:SetSize(w,h)
@@ -100,10 +226,22 @@ local function volumeControl(studio)
         stripe(bar,282,12,2,2,.115,.072,.044)
     end
     local channel=label(bar,35,8,62,10)
-    local value=label(bar,studio and 293 or 262,8,44,studio and 14 or 10)
+    local value=label(bar,studio and width-20 or 262,studio and 10 or 8,44,studio and 14 or 10)
+    if studio then value:SetJustifyH("RIGHT") end
     local knob=CreateFrame("Slider",studio and "WoWFMStudioVolume" or "WoWFMVolume",bar)
-    knob:SetSize(studio and 211 or 174,16)
-    knob:SetPoint("LEFT",bar,"LEFT",studio and 57 or 64,0)
+    knob:SetSize(studio and width-80 or 174,16)
+    knob:SetPoint("LEFT",bar,"LEFT",studio and 30 or 64,0)
+    if studio then
+        local speaker=bar:CreateTexture(nil,"ARTWORK")
+        speaker:SetPoint("LEFT",bar,"LEFT",0,0)
+        speaker:SetSize(20,20)
+        if app.hasAtlas("voicechat-icon-speaker") then speaker:SetAtlas("voicechat-icon-speaker") else speaker:Hide() end
+        local track=app.copperStrip and app.copperStrip(knob,"track",18,"BACKGROUND")
+        if track then
+            track:SetPoint("LEFT",knob,"LEFT",-4,0)
+            track:SetPoint("RIGHT",knob,"RIGHT",4,0)
+        end
+    end
     knob:SetOrientation("HORIZONTAL")
     knob:SetMinMaxValues(0,100)
     knob:SetValueStep(1)
@@ -121,9 +259,13 @@ local function volumeControl(studio)
     thumb:SetTexCoord(24/512,38/512,41/256,55/256)
     thumb:SetSize(14,14)
     if studio then
-        thumb:SetTexture(art.."Thumb.tga")
-        thumb:SetTexCoord(0,1,0,1)
-        thumb:SetSize(16,16)
+        if app.hasAtlas("minimal_sliderbar_button-c60") then
+            thumb:SetAtlas("minimal_sliderbar_button-c60")
+        else
+            thumb:SetTexture(art.."Thumb.tga")
+            thumb:SetTexCoord(0,1,0,1)
+        end
+        thumb:SetSize(18,18)
         channel:Hide()
     end
     knob:SetThumbTexture(thumb)
@@ -132,10 +274,15 @@ local function volumeControl(studio)
     channel:SetTextColor(1,.82,.34)
     value:SetTextColor(1,.9,.65)
     local function tooltip()
-        GameTooltip:SetOwner(knob,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,knob)
         GameTooltip:SetText("WoW FM  •  "..(percent and percent.."%" or "Unavailable"))
         GameTooltip:AddLine("Drag to adjust  •  Wheel for 5% steps",1,.82,.35)
-        GameTooltip:AddLine("Power off to restore game music.",1,.96,.88)
+        local c=app.channel()
+        if c=="Music" then
+            GameTooltip:AddLine("Power off to restore game music.",1,.96,.88)
+        else
+            GameTooltip:AddLine("Sets the game's "..app.CHANNELS[c].label:lower().." volume.",1,.96,.88)
+        end
         GameTooltip:Show()
     end
     local function sync()
@@ -144,7 +291,7 @@ local function volumeControl(studio)
         percent=level and math.floor(level*100+.5) or nil
         value:SetText(percent and percent.."%" or "—")
         fill:SetShown((percent or 0)>0)
-        fill:SetWidth(math.max(1,(studio and 1.95 or 1.6)*(percent or 0)))
+        fill:SetWidth(math.max(1,(studio and (knob:GetWidth()-16)/100 or 1.6)*(percent or 0)))
         updating=true
         knob:SetEnabled(percent~=nil)
         knob:SetValue(percent or 0)
@@ -179,10 +326,17 @@ local function fit(t,value,size)
         app.fontSize(t,size)
     end
 end
--- Use the same 196-unit column for the title and the full playback strip.
-local miniDial=label(mini,96,22,62,12)
-local miniName=label(mini,196,22,130,13)
-local miniTitle=label(mini,163,39,196,12)
+-- All the text sits in the middle cell, between the dividers, on one
+-- left and one right margin (107 and 347 across) and three rows centered
+-- in the bar's dark inside (22 to 74 down):
+--   101.3 FM                 Booty Bay Beats
+--   What Happens Upstairs
+--   ON AIR   ===========-----------    1:23
+local TEXT_LEFT, TEXT_RIGHT = 107, 347
+local TEXT_WIDTH = TEXT_RIGHT - TEXT_LEFT
+local miniDial=label(mini,TEXT_LEFT+35,31,70,12)
+local miniName=label(mini,TEXT_RIGHT-80,31,160,13)
+local miniTitle=label(mini,TEXT_LEFT+TEXT_WIDTH/2,48,TEXT_WIDTH,12)
 -- Measure only when the title or display changes. The clock just selects a page.
 local pages={}
 -- Lua 5.1 string indices are bytes. Keep each UTF-8 character and its
@@ -255,8 +409,10 @@ local function pageTitle(region)
         region:SetText(parts[index])
     end
 end
-local miniMode=label(mini,97,55,64,10)
-local miniTime=label(mini,242,55,38,10)
+local miniMode=label(mini,TEXT_LEFT+32,65,64,10)
+local miniTime=label(mini,TEXT_RIGHT-19,65,38,10)
+-- The progress rail runs between the mode word and the time.
+local RAIL_LEFT, RAIL_WIDTH = TEXT_LEFT+70, TEXT_WIDTH-70-46
 miniDial:SetJustifyH("LEFT")
 miniName:SetJustifyH("RIGHT")
 miniTitle:SetJustifyH("LEFT")
@@ -266,8 +422,8 @@ miniDial:SetTextColor(1,.82,0)
 miniMode:SetTextColor(1,.82,0)
 miniTime:SetTextColor(.93,.78,.54)
 local miniRail=mini:CreateTexture(nil,"ARTWORK")
-miniRail:SetPoint("TOPLEFT",mini,"TOPLEFT",132,-53)
-miniRail:SetSize(89,4)
+miniRail:SetPoint("TOPLEFT",mini,"TOPLEFT",RAIL_LEFT,-63)
+miniRail:SetSize(RAIL_WIDTH,4)
 miniRail:SetColorTexture(.33,.21,.11,.95)
 local miniFill=mini:CreateTexture(nil,"OVERLAY")
 miniFill:SetPoint("LEFT",miniRail,"LEFT",0,0)
@@ -313,9 +469,10 @@ local function button(parent,x,y,w,h,hint,action,template)
         local glow = b:CreateTexture(nil,"HIGHLIGHT")
         glow:SetAllPoints()
         glow:SetColorTexture(1,.81,.46,.14)
+        b.glow=glow
     end
     b:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText(hint)
         GameTooltip:Show()
     end)
@@ -327,15 +484,33 @@ local function power() app.tune(app.story and app.story.home or app.db.station,n
 local function powerButton(parent,x,y,size)
     local b=button(parent,x,y,size,size,"Power",power)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    -- A round button that presses like one: the art sinks a pixel and
+    -- dims while held, and lights up in its own round shape on hover
+    -- rather than the square glow the other controls use.
+    if b.glow then b.glow:Hide() end
+    b:SetNormalTexture(art.."Power.tga")
+    b:SetPushedTexture(art.."Power.tga")
+    local pushed=b:GetPushedTexture()
+    if pushed then
+        pushed:ClearAllPoints()
+        pushed:SetPoint("TOPLEFT",1,-1)
+        pushed:SetPoint("BOTTOMRIGHT",1,-1)
+        pushed:SetVertexColor(.7,.7,.7)
+    end
+    b:SetHighlightTexture(art.."Power.tga","ADD")
+    local lit=b:GetHighlightTexture()
+    if lit then lit:SetAlpha(.3) end
     local function describe()
-        GameTooltip:SetOwner(b,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,b)
         GameTooltip:SetText("Power")
         GameTooltip:AddLine(app.sleepLabel(),1,.82,0)
         GameTooltip:AddLine("Right-click • Cycle sleep timer",1,.96,.88)
+        if b.wheelHint then GameTooltip:AddLine(b.wheelHint,1,.96,.88) end
         GameTooltip:Show()
     end
     b:SetScript("OnEnter",describe)
     b:SetScript("OnClick",function(_,which)
+        PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION or 852,"SFX")
         if which~="RightButton" then GameTooltip:Hide() power() return end
         local choice=not app.sleep and (app.track and "end" or "15")
             or app.sleep=="end" and "15" or app.sleepMinutes==15 and "30"
@@ -354,6 +529,23 @@ close:ClearAllPoints()
 close:SetPoint("TOPRIGHT",full,"TOPRIGHT",-6,-5)
 close:SetSize(controlSize,controlSize)
 close:SetScript("OnClick",function() full:Hide() end)
+
+-- The compact radio's X, inside the frame at the top-right corner of the
+-- power button's cell: the radio often hangs from the top of the screen,
+-- where an X on its outer corner would be cut off. Shown only while the
+-- pointer is over the radio, so it stays out of the way while you play.
+local miniClose = CreateFrame("Button",nil,mini,"UIPanelCloseButton")
+miniClose:ClearAllPoints()
+miniClose:SetPoint("CENTER",mini,"TOPRIGHT",-31,-30)
+miniClose:SetSize(18,18)
+miniClose:SetFrameLevel(mini:GetFrameLevel()+10)
+miniClose:SetScript("OnClick",function() GameTooltip:Hide() mini:Hide() end)
+miniClose:SetAlpha(0)
+local closeWatch = CreateFrame("Frame",nil,mini)
+closeWatch:SetScript("OnUpdate",function()
+    local over = mini:IsMouseOver(4,-4,-4,4) or miniClose:IsMouseOver()
+    miniClose:SetAlpha(over and 1 or 0)
+end)
 local compact = CreateFrame("Frame",nil,full,"MaximizeMinimizeButtonFrameTemplate")
 compact:SetSize(controlSize,controlSize)
 compact:ClearAllPoints()
@@ -365,16 +557,41 @@ shrink:SetAllPoints(compact)
 shrink:Show()
 shrink:SetScript("OnClick",function() GameTooltip:Hide() show(true) end)
 shrink:SetScript("OnEnter",function(self)
-    GameTooltip:SetOwner(self,"ANCHOR_TOP")
+    app.BazShared.TooltipOwner(GameTooltip,self)
     GameTooltip:SetText("Compact mode")
     GameTooltip:Show()
 end)
 shrink:SetScript("OnLeave",function() GameTooltip:Hide() end)
-local expand = button(mini,163,38,204,52,"Open full radio",function() show(false) end)
+-- Clicking the readout opens the full radio: in the studio look it slides
+-- the drawer open or shut.
+local function expandHint()
+    if not studioLook() then return "Open full radio" end
+    return studio.IsOpen() and "Close the drawer" or "Open the drawer"
+end
+local function expandAction()
+    if studioLook() then show(studio.IsOpen()) else show(false) end
+end
+local expand = button(mini,TEXT_LEFT+TEXT_WIDTH/2,48,TEXT_WIDTH,52,"Open full radio",expandAction)
+-- The readout is the whole middle cell, so a glow over it just looks
+-- like a box; its tooltip says what clicking does.
+if expand.glow then expand.glow:Hide() end
 expand:RegisterForDrag("LeftButton")
 expand:SetScript("OnDragStart",function() mini:GetScript("OnDragStart")(mini) end)
 expand:SetScript("OnDragStop",function() mini:GetScript("OnDragStop")(mini) end)
-local miniPower = powerButton(mini,278,38,26)
+-- The power button sits in the middle of the last cell, the icon's size.
+local miniPower = powerButton(mini,mini:GetWidth()*7/8,48,40)
+-- Dividers like the character select bar's, one beside the station icon
+-- and one beside the power button, each as far from it as the frame's
+-- inner edge is on its other side, so both look evenly padded.
+if app.copperDivider then
+    local width,half,size = mini:GetWidth(),app.COPPER_DIVIDER_HALF,40
+    local iconLeft = width/8 - size/2
+    local gap = iconLeft - app.COPPER_INNER_LEFT
+    app.copperDivider(mini, iconLeft + size + gap + half)
+    local powerRight = width*7/8 + size/2
+    gap = width - app.COPPER_INNER_RIGHT - powerRight
+    app.copperDivider(mini, powerRight - size - gap - half)
+end
 miniPower:SetNormalTexture(art.."Power.tga")
 -- Use the same item art and slot rim as the guide on both small displays.
 local function badge(parent)
@@ -388,14 +605,15 @@ local function badge(parent)
     return icon
 end
 local stationKey=CreateFrame("Button","WoWFMCompactStation",mini)
-stationKey:SetPoint("CENTER",mini,"TOPLEFT",37,-38)
+-- The station icon sits in the middle of the first cell.
+stationKey:SetPoint("CENTER",mini,"TOPLEFT",mini:GetWidth()/8,-48)
 stationKey:SetSize(40,40)
 stationKey:RegisterForClicks("LeftButtonUp","RightButtonUp")
 stationKey:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
 local stationIcon=badge(stationKey)
 local function stationHint()
     local s=stations[app.db.station]
-    GameTooltip:SetOwner(stationKey,"ANCHOR_TOP")
+    app.BazShared.TooltipOwner(GameTooltip,stationKey)
     GameTooltip:SetText(s.name.."   "..s.dial)
     GameTooltip:AddLine("Left-click for next station",1,.96,.88)
     GameTooltip:AddLine("Right-click for previous station",1,.96,.88)
@@ -550,10 +768,10 @@ local function displayControls(display, hint, action)
         else action() end
     end)
     display:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText(app.track and app.track.title or stations[app.db.station].name)
         nextLines()
-        GameTooltip:AddLine("Left-click • "..hint,1,.82,0)
+        GameTooltip:AddLine("Left-click • "..(type(hint)=="function" and hint() or hint),1,.82,0)
         if app.followUp then
             GameTooltip:AddLine("Right-click • Next chapter",1,.82,0)
             GameTooltip:AddLine("Shift-right-click • Cancel follow",1,.82,0)
@@ -586,8 +804,16 @@ local function displayControls(display, hint, action)
     end)
 end
 displayControls(screen,"Station guide",toggleGuide)
-displayControls(expand,"Open full radio",function() show(false) end)
-local studio=app.createStudio(full,label,fit,button,powerButton,volumeControl,displayControls,toggleGuide)
+displayControls(expand,expandHint,expandAction)
+studio=app.createStudio(mini,label,fit,button,powerButton,volumeControl,displayControls,toggleGuide)
+-- The drawer goes with the bar.
+mini:HookScript("OnHide",function() studio.SetOpen(false,true) end)
+-- The bar and drawer as one frame, for the station guide to sit beside.
+-- A child of the bar, so it shows with it, but outside the drawer, so the
+-- drawer's edges don't cut the guide off.
+stack=CreateFrame("Frame","WoWFMStack",mini)
+stack:SetPoint("TOPLEFT",mini,"TOPLEFT")
+stack:SetPoint("BOTTOMRIGHT",studio.drawer,"BOTTOMRIGHT")
 screen:RegisterForDrag("LeftButton")
 screen:SetScript("OnDragStart",function() full:GetScript("OnDragStart")(full) end)
 screen:SetScript("OnDragStop",function() full:GetScript("OnDragStop")(full) end)
@@ -623,7 +849,7 @@ local function measureStory()
         pair.full:SetPoint("CENTER",cabinet,"TOPLEFT",126+260*fraction,-132)
         pair.full:Show()
         pair.mini:ClearAllPoints()
-        pair.mini:SetPoint("CENTER",miniRail,"LEFT",89*fraction,0)
+        pair.mini:SetPoint("CENTER",miniRail,"LEFT",RAIL_WIDTH*fraction,0)
         pair.mini:Show()
     end
 end
@@ -634,15 +860,27 @@ local function meter(visible,fraction)
     miniFill:SetShown(visible)
     if visible then
         progress:SetWidth(math.max(1,260*fraction))
-        miniFill:SetWidth(math.max(1,89*fraction))
+        miniFill:SetWidth(math.max(1,RAIL_WIDTH*fraction))
     end
 end
 local function mmss(seconds)
     seconds=math.max(0,math.ceil(seconds))
     return string.format("%d:%02d",math.floor(seconds/60),seconds%60)
 end
+-- The wheel over the compact power button sets the volume. While it
+-- turns, and for a moment after, the bottom row shows the level.
+local volumeShown=0
 local function tick()
-    if studio:IsShown() then
+    if GetTime()<volumeShown then
+        local level=app.radioLevel() or 0
+        miniMode:SetText("VOLUME")
+        miniTime:SetText(math.floor(level*100+.5).."%")
+        miniRail:Show()
+        miniFill:Show()
+        miniFill:SetWidth(math.max(1,RAIL_WIDTH*level))
+        return
+    end
+    if studio.IsOpen() then
         studio.UpdateClock(app.sync and not app.track and countdown(),storyStart,storyLength)
     end
     pageTitle(title)
@@ -690,6 +928,18 @@ local function updateClock(self,dt)
     self.clock = (self.clock or 0)+dt
     if self.clock > .25 then self.clock = 0 tick() end
 end
+miniPower.wheelHint="Wheel • Volume"
+miniPower:EnableMouseWheel(true)
+miniPower:SetScript("OnMouseWheel",function(self,delta)
+    local level=app.radioLevel()
+    if not level then return end
+    app.setRadioLevel(level+delta*.05)
+    refreshVolume()
+    volumeShown=GetTime()+1.5
+    tick()
+    C_Timer.After(1.6,function() if GetTime()>=volumeShown then app.refresh() end end)
+    if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+end)
 for _,receiver in ipairs({full,mini}) do
     receiver:SetScript("OnUpdate",updateClock)
     receiver:SetScript("OnShow",function()
@@ -841,16 +1091,19 @@ function app.centerRadio()
     app.db.x,app.db.y = 0,0
     show(app.db.compact)
 end
+local lastLook
 function app.applyPreferences()
     app.applyFonts()
-    local tall=not app.db.skin or app.db.skin=="auto"
-    if studio:IsShown()~=tall then
-        guide:Hide()
-        full:SetSize(tall and 360 or 512,tall and 448 or 256)
-        cabinet:SetShown(not tall)
-        studio:SetShown(tall)
-        close:ClearAllPoints()
-        close:SetPoint("TOPRIGHT",full,"TOPRIGHT",tall and -27 or -6,tall and -16 or -5)
+    -- Changing between the studio and classic looks moves whatever radio
+    -- is on screen to its counterpart.
+    local look=studioLook()
+    if look~=lastLook then
+        local open=full:IsShown() or mini:IsShown()
+        if lastLook~=nil and open then
+            if look then full:Hide() else studio.SetOpen(false,true) mini:Hide() end
+            show(app.db.compact)
+        end
+        lastLook=look
     end
     full:ApplySkin(app.db.skin)
     mini:ApplySkin(app.db.skin)
@@ -859,9 +1112,19 @@ function app.applyPreferences()
     app.refresh()
 end
 map:RegisterEvent("PLAYER_LOGIN")
-map:SetScript("OnEvent",function()
+-- Remember whether the radio was open, and which one, so it is still on
+-- screen after a reload or the next time you log in.
+map:RegisterEvent("PLAYER_LOGOUT")
+map:SetScript("OnEvent",function(_,event)
+    if event=="PLAYER_LOGOUT" then
+        if app.db then app.db.open = full:IsShown() or mini:IsShown() end
+        return
+    end
     WoWFMDB = WoWFMDB or {}
     app.db = WoWFMDB
+    -- The brass, cherry and smoke finishes are gone: their radio is the
+    -- Forever one now.
+    if app.db.skin and app.db.skin~="auto" then app.db.skin="forever" end
     if stations[app.db.storyHome] then app.db.station=app.db.storyHome end
     app.db.storyHome=nil
     if not stations[app.db.station] then app.db.station = 1 end
@@ -875,7 +1138,8 @@ map:SetScript("OnEvent",function()
     app.installSettings()
     app.applyPreferences()
     app.launcher:Initialize()
-    if not app.db.seen then app.db.seen = true show(false) end
+    if not app.db.seen then app.db.seen = true show(false)
+    elseif app.db.open then show(app.db.compact) end
 end)
 SLASH_WOWFM1 = "/wowfm"
 if not SlashCmdList.RADIO and not _G.SLASH_RADIO1 then SLASH_WOWFM2 = "/radio" end
