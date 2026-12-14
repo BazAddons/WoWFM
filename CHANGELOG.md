@@ -1,3 +1,9 @@
+# WoW FM v005
+
+- The bar's clock and progress keep running after you drag the bar, instead of waiting for the drawer to open.
+- The bar keeps its hangers after a reload when it sits at the top of the screen.
+- Fixes the v004 release, which never reached CurseForge; everything in v004 below is in this one.
+
 # WoW FM v004
 
 - **Studio** is now a slim bar with a drawer: click the bar to slide the rest of the radio down from under it. The drawer holds the host, what's playing and up next, a level meter, a tuning dial and the presets, and leaves out what the bar already shows.
