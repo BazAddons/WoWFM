@@ -284,3 +284,26 @@ end
 function app.hasAtlas(name)
     return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil or false
 end
+
+-- A painted backdrop inside the copper frame: Camelot's group finder scene.
+-- It sits over the frame's own wood, fitted to the border's inner edge (20
+-- in from the sides, about 22 from the top and bottom), with the text and
+-- art above it. top: 0 to 1, where the crop starts down the picture;
+-- bottom: where it ends. Returns the texture, or nil where the art is
+-- missing.
+local SCENE = { sheet = 8373327, w = 1024, h = 512, box = { 1, 1, 450, 449 } }
+app.SCENE_SIDE, app.SCENE_TOP_HANGING, app.SCENE_TOP = 20, 18, 22
+function app.copperScene(frame, top, bottom)
+    local t = frame:CreateTexture(nil, "BORDER", nil, 6)
+    if not t:SetTexture(SCENE.sheet) then t:Hide() return nil end
+    local x1, y1, x2, y2 = unpack(SCENE.box)
+    local h = y2 - y1
+    t:SetTexCoord(x1 / SCENE.w, x2 / SCENE.w, (y1 + h * (top or 0)) / SCENE.h, (y1 + h * (bottom or 1)) / SCENE.h)
+    function t.Fit(topInset)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", frame, "TOPLEFT", app.SCENE_SIDE, -(topInset or app.SCENE_TOP))
+        t:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -app.SCENE_SIDE, app.SCENE_TOP)
+    end
+    t.Fit()
+    return t
+end

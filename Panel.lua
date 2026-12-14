@@ -105,11 +105,15 @@ local function panel(name, w, h, file)
     -- The compact radio has two frames: with hangers while it hangs from
     -- the top of the screen, and without them anywhere else.
     local plain = file=="Mini" and parts and app.copper(face,true,true)
+    -- The bar wears a dark band of the drawer's painted scene, so the two
+    -- match.
+    local scene = plain and app.copperScene(face,.08,.21)
     local function Pieces()
         local copper = parts
         local hung = not plain or hanging==true
         for _,piece in ipairs(parts or {}) do piece:SetShown(copper and hung) end
         for _,piece in ipairs(plain or {}) do piece:SetShown(copper and not hung) end
+        if scene then scene.Fit(hung and app.SCENE_TOP_HANGING or app.SCENE_TOP) end
     end
     if plain then
         -- Hanging means at the top of the screen, or near enough while
@@ -599,16 +603,9 @@ if app.copperDivider then
     app.copperDivider(mini, powerRight - size - gap - half)
 end
 miniPower:SetNormalTexture(art.."Power.tga")
--- Use the same item art and slot rim as the guide on both small displays.
+-- The station icon wears the action button frame BazBars' buttons do.
 local function badge(parent)
-    local icon=parent:CreateTexture(nil,"ARTWORK")
-    icon:SetPoint("CENTER",parent,"CENTER")
-    icon:SetSize(34,34)
-    local rim=parent:CreateTexture(nil,"OVERLAY")
-    rim:SetPoint("CENTER",icon,"CENTER")
-    rim:SetSize(58,58)
-    rim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-    return icon
+    return app.BazShared.ActionIcon(parent,40)
 end
 local stationKey=CreateFrame("Button","WoWFMCompactStation",mini)
 -- The station icon sits in the middle of the first cell.
@@ -820,6 +817,9 @@ mini:HookScript("OnHide",function() studio.SetOpen(false,true) end)
 stack=CreateFrame("Frame","WoWFMStack",mini)
 stack:SetPoint("TOPLEFT",mini,"TOPLEFT")
 stack:SetPoint("BOTTOMRIGHT",studio.drawer,"BOTTOMRIGHT")
+-- The bar's tooltips open beside the bar and drawer, so an open drawer
+-- isn't covered by them.
+for _,control in ipairs({expand,stationKey,miniPower}) do control.tooltipBeside=stack end
 screen:RegisterForDrag("LeftButton")
 screen:SetScript("OnDragStart",function() full:GetScript("OnDragStart")(full) end)
 screen:SetScript("OnDragStop",function() full:GetScript("OnDragStop")(full) end)

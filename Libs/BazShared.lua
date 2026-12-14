@@ -22,7 +22,7 @@
 --     newer copy's method is the one that runs.
 ---------------------------------------------------------------------------
 local _, private = ...
-local VERSION = 4
+local VERSION = 7
 
 local lib = _G.BazLibShared
 if lib and (lib.version or 0) >= VERSION then
@@ -189,13 +189,34 @@ end
 ---------------------------------------------------------------------------
 -- Tooltip placement
 --
---   lib.TooltipOwner(tip, owner)   owns the tooltip and puts it above the
+--   lib.TooltipOwner(tip, owner[, beside])   owns the tooltip and puts it above the
 --     owner, or below when there is more room there, so it never lands on
 --     what you are pointing at. A frame near the top of the screen would
 --     otherwise have its tooltip pushed back down over it.
 ---------------------------------------------------------------------------
 
-function lib.TooltipOwner(tip, owner)
+function lib.TooltipOwner(tip, owner, beside)
+    -- beside (or owner.tooltipBeside): a panel to open the tooltip next to,
+    -- on whichever side has more room, level with the owner, so a control
+    -- inside a large panel doesn't get its tooltip over the panel.
+    beside = beside or owner.tooltipBeside
+    if type(beside) == "table" and beside.GetLeft then
+        local left, right, top = beside:GetLeft(), beside:GetRight(), beside:GetTop()
+        local ownerTop = owner:GetTop()
+        if left and right and top and ownerTop then
+            local scale = beside:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            local roomLeft = left * scale
+            local roomRight = UIParent:GetRight() - right * scale
+            tip:SetOwner(owner, "ANCHOR_NONE")
+            tip:ClearAllPoints()
+            if roomRight >= roomLeft then
+                tip:SetPoint("TOPLEFT", beside, "TOPRIGHT", 6, ownerTop - top)
+            else
+                tip:SetPoint("TOPRIGHT", beside, "TOPLEFT", -6, ownerTop - top)
+            end
+            return
+        end
+    end
     local top, bottom = owner:GetTop(), owner:GetBottom()
     local screen = UIParent:GetTop()
     local anchor = "ANCHOR_TOP"
@@ -206,6 +227,53 @@ function lib.TooltipOwner(tip, owner)
         if above < 150 and below > above then anchor = "ANCHOR_BOTTOM" end
     end
     tip:SetOwner(owner, anchor)
+end
+
+---------------------------------------------------------------------------
+-- Action button icons
+--
+--   lib.ActionIcon(parent, size)   an icon framed like an action button,
+--     the same art BazBars' buttons wear: the slot behind, the icon clipped
+--     to the frame's rounded corners, and the frame over it. Centered on
+--     parent; returns the icon texture, with .frame, .slot and .mask on it.
+--     Where the client has no action bar art, it falls back to the old
+--     quick slot ring.
+---------------------------------------------------------------------------
+
+local function HasAtlas(name)
+    return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+function lib.ActionIcon(parent, size)
+    local scale = size / 45                  -- the action button is 45 square
+    local icon = parent:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(size, size)
+    icon:SetPoint("CENTER", parent, "CENTER")
+    if HasAtlas("UI-HUD-ActionBar-IconFrame") then
+        local slot = parent:CreateTexture(nil, "BACKGROUND")
+        slot:SetAtlas("UI-HUD-ActionBar-IconFrame-Background")
+        slot:SetAllPoints(icon)
+        local mask = parent:CreateMaskTexture()
+        mask:SetAtlas("UI-HUD-ActionBar-IconFrame-Mask", false, nil, nil, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        -- The mask art is 64 square with the button's 45 square window in
+        -- its middle, so it is drawn larger than the icon, as Blizzard does.
+        mask:SetSize(64 * scale, 64 * scale)
+        mask:SetPoint("CENTER", icon, "CENTER")
+        icon:AddMaskTexture(mask)
+        local frame = parent:CreateTexture(nil, "OVERLAY")
+        frame:SetAtlas("UI-HUD-ActionBar-IconFrame")
+        frame:SetSize(46 * scale, 45 * scale)
+        frame:SetPoint("TOPLEFT", icon, "TOPLEFT")
+        icon.slot, icon.mask, icon.frame = slot, mask, frame
+    else
+        icon:SetTexCoord(.08, .92, .08, .92)
+        local frame = parent:CreateTexture(nil, "OVERLAY")
+        frame:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+        frame:SetSize(size * 58 / 34, size * 58 / 34)
+        frame:SetPoint("CENTER", icon, "CENTER")
+        icon.frame = frame
+    end
+    return icon
 end
 
 ---------------------------------------------------------------------------

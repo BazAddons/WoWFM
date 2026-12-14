@@ -61,7 +61,11 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     for _,event in ipairs({"OnDragStart","OnDragStop"}) do
         face:SetScript(event,function() bar:GetScript(event)(bar) end)
     end
-    if not app.copper(face,true,true) then
+    -- The group finder's painted scene fills the drawer; it is nearly the
+    -- drawer's own size, so it hardly stretches.
+    if app.copper(face,true,true) then
+        app.copperScene(face)
+    else
         local bg=face:CreateTexture(nil,"BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(.085,.049,.028,.97)
@@ -94,16 +98,18 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     end
     -- The station's icon in the top right, level with the portrait.
     local iconSize=48
-    local stationIcon=face:CreateTexture(nil,"ARTWORK")
-    stationIcon:SetSize(iconSize,iconSize)
-    stationIcon:SetPoint("CENTER",face,"TOPLEFT",R-iconSize/2-6,-(32+ringSize/2))
-    local iconRim=face:CreateTexture(nil,"OVERLAY")
-    iconRim:SetSize(iconSize*82/48,iconSize*82/48)
-    iconRim:SetPoint("CENTER",stationIcon)
-    iconRim:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-    local textWidth=CW-ringSize-16-iconSize-20
-    local host=caption(L+ringSize+16,62,textWidth,21,true)
-    local town=caption(L+ringSize+16,88,textWidth,15)
+    local iconHolder=CreateFrame("Frame",nil,face)
+    iconHolder:SetSize(iconSize,iconSize)
+    iconHolder:SetPoint("CENTER",face,"TOPLEFT",R-iconSize/2-6,-(32+ringSize/2))
+    local stationIcon=app.BazShared.ActionIcon(iconHolder,iconSize)
+    -- The text keeps 20 clear of the station icon.
+    local textWidth=(R-iconSize-6-20)-(L+ringSize+16)
+    local function stationLine(s) return s.dial.."  |cff8a7350|||r  "..s.name end
+    -- The station, then who's on and where from, level with the portrait.
+    local station=caption(L+ringSize+16,52,textWidth,18,true)
+    local host=caption(L+ringSize+16,77,textWidth,15)
+    local town=caption(L+ringSize+16,98,textWidth,13)
+    town:SetTextColor(.78,.7,.58)
     divider(132)
     local now=caption(L,154,CW,11,true)
     local song=caption(L,176,CW,20)
@@ -221,6 +227,8 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         GameTooltip:AddLine("Click for the station guide",1,.82,0)
         GameTooltip:Show()
     end)
+    -- Tooltips open beside the drawer, not over it.
+    for _,control in ipairs({screen,more,unpack(keys)}) do control.tooltipBeside=drawer end
     local lastId,lastFrame,lastSource
     -- A visualizer from the song's loudness track (A to Z, 12 a second).
     -- The game gives no spectrum, so each bar reads the track a few
@@ -296,8 +304,21 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         end
         stationIcon:SetTexture("Interface\\Icons\\"..(app.stationIcons[id] or "INV_Misc_QuestionMark"))
         stationIcon:SetDesaturated(not app.on)
-        fit(host,h[1],21)
-        fit(town,h[2],15)
+        -- One size for every station's line: the largest at which even the
+        -- longest name fits, so it doesn't change size as you tune.
+        local size=18
+        for _,other in ipairs(app.stations) do
+            station:SetText(stationLine(other))
+            app.fontSize(station,size)
+            while size>10 and station:IsTruncated() do
+                size=size-1
+                app.fontSize(station,size)
+            end
+        end
+        station:SetText(stationLine(s))
+        app.fontSize(station,size)
+        fit(host,(hosts[id] and "With " or "")..h[1],15)
+        fit(town,h[2],13)
         fit(song,item and short(item) or text,20)
         local by=item and (item.artist or item.title:match("^(.-) %- ") or item.title:match("^(.-) • "))
         fit(artist,by or s.genre,14)
