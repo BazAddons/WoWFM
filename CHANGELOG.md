@@ -1,3 +1,10 @@
+# WoW FM v006
+
+- Station icons on the bar, in the drawer and in the station guide wear the game's action button frame instead of a gray ring.
+- The drawer is backed by Camelot's painted group finder scene, and the bar by a dark band of it, in place of stretched wood.
+- Tooltips on the bar and drawer open beside the radio, on whichever side has room, instead of over the drawer.
+- The drawer's header names the station, then who's on and where from: 99.1 FM | Stormwind Hits, With Lacey Lightfoot, Stormwind.
+
 # WoW FM v005
 
 - The bar's clock and progress keep running after you drag the bar, instead of waiting for the drawer to open.
