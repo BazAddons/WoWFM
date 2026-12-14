@@ -1,3 +1,9 @@
+# WoW FM v007
+
+- Added 24 songs across seven music stations. The radio now carries 102 songs with 6 hours and 27 minutes of music, plus 24 Trade Chat AM episodes.
+- Find Winter Veil in Ironforge on Spiritwalker Radio, Who's Got Metzen? on Stormwind Hits and Have You Tried the Bell? on Blackrock Radio. Booty Bay Beats carries both Six Copper performances and the remix.
+- Search the new songs by title, performer or lyric in the guide. Existing tracks keep their rotation order.
+
 # WoW FM v006
 
 - Station icons on the bar, in the drawer and in the station guide wear the game's action button frame instead of a gray ring.

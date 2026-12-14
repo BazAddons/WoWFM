@@ -1,5 +1,7 @@
 # WoW FM
 
+v007 includes 102 songs, 24 talk episodes and eight stations. Click the Studio bar to open the drawer and use the dial or presets to tune in.
+
 Type `/wowfm` to open the receiver. Pick a station, use Mix to shuffle across presets, or explore the guide for stories and talk shows. Close the panel to keep listening. Use the power button to stop and restore game music.
 
 ## Installation
@@ -8,14 +10,18 @@ Extract the packaged WoWFM folder into Interface/AddOns with the game closed. Th
 
 ## Fonts
 
-Choose heading and text fonts independently in Receiver settings. Registered SharedMedia fonts appear automatically. Older Doris PP selections fall back to WoW default when the font is unavailable.
+Choose heading and text fonts independently in Receiver settings. Registered SharedMedia fonts appear automatically. The receiver includes DorisPP.
 
 ## Audio
 
 Original WoW FM code is licensed under MIT. Original programming produced with Suno for songs and ElevenLabs for spoken performances. The license in Libs applies to BazSettings. Audio and artwork are separate assets.
 
+## Keeping production and the receiver in sync
+
+This repository is the source for the receiver, BazLib, artwork and packaged checks. Before importing music, bring those files and the current TOC into the production workspace. Keep the production WAVs and notes private. Generate Playlist.lua, Levels.lua and Lines.lua there and merge artist credits in Stations.lua. Compare the staged diff against master before committing. Keep the version unchanged unless the owner explicitly requests a new one.
+
 ## Releases
 
 Push the tested receiver to master and wait for the Package and Release preview to pass. The preview packages the addon, checks the destination and runs a clean install test. It does not upload the package.
 
-To publish, configure the Actions secret `CF_API_KEY` for this repository and push a matching version tag such as `v002` on the verified commit. The tag must match WoWFM.toc. BigWigs uses the project ID 1872261 for [WoW FM](https://www.curseforge.com/wow/addons/wow-fm) and reads CHANGELOG.md for the release notes. The built-in GitHub token handles the GitHub release. Version v001 was submitted manually and is blocked from repeat publication.
+To publish, configure the Actions secret `CF_API_KEY` for this repository and push a matching version tag such as `v007` on the verified commit. The tag must match WoWFM.toc. BigWigs uses the project ID 1872261 for [WoW FM](https://www.curseforge.com/wow/addons/wow-fm) and reads CHANGELOG.md for the release notes. The built-in GitHub token handles the GitHub release. Version v001 was submitted manually and is blocked from repeat publication.

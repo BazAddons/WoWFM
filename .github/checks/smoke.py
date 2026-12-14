@@ -733,8 +733,11 @@ local waiting=timer
 cmd('guide')
 guideRows[2].scripts.OnClick(nil,'RightButton')
 assert(app.sync and timer==waiting and not timer.canceled)
-programRows[2].scripts.OnClick()
-assert(not app.sync and waiting.canceled and app.track.title==app.stations[2].tracks[2].title)
+do
+ local selected=programRows[2].item
+ programRows[2].scripts.OnClick()
+ assert(not app.sync and waiting.canceled and app.db.station==2 and app.track.title==selected.title)
+end
 episodes[10].path='bad'
 app.tune(4,true,10)
 assert(app.problem and not app.track and app.db.station==4)
@@ -1141,11 +1144,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 78 songs • 4:37:07")
+ assert(GameTooltip.lines[2]=="Music per round • 102 songs • 6:27:10")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="78 songs • 4:37:07" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="102 songs • 6:27:10" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1160,21 +1163,21 @@ do
  guideRows[3].scripts.OnEnter()
  assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("13 songs • 42:56"))
+ assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("15 songs • 51:24"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
  assert(stationGuide:IsShown() and not app.mix and held==timer)
  guideRows[7].scripts.OnClick()
- assert(playMix.enabled and guideRows[7].program.text=="9 songs • 33:39")
- assert(guideRows[7].check:IsShown() and guideHeading.text=="22 songs • 1:16:35")
- assert(GameTooltip.lines[3]:find("22 songs • 1:16:35"))
+ assert(playMix.enabled and guideRows[7].program.text=="12 songs • 45:31")
+ assert(guideRows[7].check:IsShown() and guideHeading.text=="27 songs • 1:36:55")
+ assert(GameTooltip.lines[3]:find("27 songs • 1:36:55"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
  guideHeading.maxChars=14
  stationGuide.Refresh()
- assert(guideHeading.text=="2:16:35 music" and guideRows[7].program.text=="9 songs • 1:33:39")
+ assert(guideHeading.text=="2:36:55 music" and guideRows[7].program.text=="12 songs • 1:45:31")
  song.seconds=original
  guideHeading.maxChars=nil
  guideRows[3].scripts.OnLeave()
@@ -1208,7 +1211,7 @@ do
  cmd("mix")
  assert(held.canceled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
- assert(guideRows[1].program.text=="11 songs • 32:44" and not guideRows[1].check:IsShown())
+ assert(guideRows[1].program.text=="15 songs • 51:18" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
  playMix.scripts.OnClick()
  assert(not app.db.mixStations and app.mix.home==1)
@@ -1823,7 +1826,7 @@ do
    end
   end
  end
- assert(tested==88 and plain==34)
+ assert(tested==88 and plain==58)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2289,7 +2292,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==130 and app.mix==session and held==app.track and timer==old and not old.canceled)
+assert(linesCount==154 and app.mix==session and held==app.track and timer==old and not old.canceled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All")
 
@@ -2305,7 +2308,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==78)
+assert(count==102)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do
@@ -2470,7 +2473,7 @@ do
  app.tune(6,true,#app.stations[6].tracks)
  local n=WoWFMNowPlaying
  assert(n:IsShown() and n.mouse==false and n.alpha==0)
- assert(n.title.text=="Don't Call Me Beef" and n.artist.text=="Bram Softstep")
+ assert(n.title.text=="Bet You Won't" and n.artist.text=="Mae Holloway")
  assert(n.station.text:find("Spiritwalker Radio") and n.icon.texture:find("Spell_Nature_Lightning"))
  local held=timer
  n.scripts.OnUpdate(n,.25)
