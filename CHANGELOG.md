@@ -1,3 +1,20 @@
+# WoW FM v004
+
+- **Studio** is now a slim bar with a drawer: click the bar to slide the rest of the radio down from under it. The drawer holds the host, what's playing and up next, a level meter, a tuning dial and the presets, and leaves out what the bar already shows.
+- The level meter moves like a visualizer: the bars jump with the song and fall back, instead of scrolling past.
+- The tuning dial shows the band's scale, gold marks for its stations and a needle that glides to the one you tune.
+- Two looks now: Studio and the Forever radio. The brass, cherry and smoke finishes are gone; if you used one, you get the Forever radio.
+- The frame is now the one around Camelot's character select bar, built from the game's own art.
+- The bar hangs from the top of the screen by its brackets when it's up there, and drops them anywhere else. Drag it near the top and it snaps up; pull it down a little way and it comes free.
+- Escape no longer closes the bar. Point at it and an X appears in its corner to close it.
+- Turn the mouse wheel over the power button to change the volume.
+- New Sound channel setting: play the radio on Music, as before, or on Master, Sound effects, Ambience or Dialog.
+- The radio keeps playing when you switch away from the game, whichever channel it plays on.
+- The radio stops the moment you reload or log out, instead of playing on into the loading screen.
+- The radio stays open across a reload or logout, right where you left it.
+- Tooltips open below the radio when it sits near the top of the screen, instead of covering what you're pointing at.
+- The power button presses and clicks like a button, and lights up round instead of square.
+
 # WoW FM v003
 
 - DorisPP is offered for the heading and text fonts without any other addon installed.
