@@ -22,6 +22,6 @@ SOFTWARE.
 
 Scope
 
-This MIT license covers original WoW FM code and documentation. BazSettings
-is distributed under GPL-2.0-or-later. See Libs/LICENSE. The audio recordings
+This MIT license covers original WoW FM code and documentation. The shared
+BazLib files in Libs are MIT licensed as well. See Libs/LICENSE. The audio recordings
 and artwork are separate assets outside the scope of this code license.

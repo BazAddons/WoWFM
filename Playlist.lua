@@ -91,7 +91,7 @@ table.insert(app.stations[8].tracks, {title="I Remember Bread", seconds=266.635,
 table.insert(app.stations[7].tracks, {title="Four on the Floor", seconds=282.700, path=[[Interface\AddOns\WoWFM\Audio\969067d44355408a5d2c-q5.ogg]]})
 table.insert(app.stations[2].tracks, {title="They've Always Been There", seconds=263.445, path=[[Interface\AddOns\WoWFM\Audio\125ada404dfe283691ba-q5.ogg]]})
 table.insert(app.stations[6].tracks, {title="He Made Room for Me", seconds=394.110, path=[[Interface\AddOns\WoWFM\Audio\de9f6b6207632eb2b5be-q5.ogg]]})
-table.insert(app.stations[2].tracks, {title="I Could Hear Your Heart (Gothic Rock)", seconds=347.368, path=[[Interface\AddOns\WoWFM\Audio\082b218824a14445c54d-q5.ogg]]})
+table.insert(app.stations[2].tracks, {title="I Could Hear Your Heart (Gothic Rock)", seconds=361.075, path=[[Interface\AddOns\WoWFM\Audio\111b4537682e154986a7-q5.ogg]]})
 table.insert(app.stations[3].tracks, {title="Ten Percent More Damage (Female Lead)", seconds=226.517, path=[[Interface\AddOns\WoWFM\Audio\38d3f472ae695e5fb616-q5.ogg]]})
 table.insert(app.stations[1].tracks, {title="I Was Just Thirsty (Six Copper) (5m04s)", seconds=305.597, path=[[Interface\AddOns\WoWFM\Audio\c024f7af105c99fd5dda-q5.ogg]]})
 table.insert(app.stations[1].tracks, {title="I Was Just Thirsty (Six Copper) (5m14s)", seconds=312.648, path=[[Interface\AddOns\WoWFM\Audio\40937fe368665abf366d-q5.ogg]]})

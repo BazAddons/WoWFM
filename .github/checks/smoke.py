@@ -1144,11 +1144,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 102 songs • 6:27:10")
+ assert(GameTooltip.lines[2]=="Music per round • 102 songs • 6:27:23")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="102 songs • 6:27:10" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="102 songs • 6:27:23" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0

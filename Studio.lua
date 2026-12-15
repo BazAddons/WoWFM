@@ -96,14 +96,9 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         ring:SetSize(ringSize,ringSize)
         ring:SetPoint("CENTER",portrait)
     end
-    -- The station's icon in the top right, level with the portrait.
-    local iconSize=48
-    local iconHolder=CreateFrame("Frame",nil,face)
-    iconHolder:SetSize(iconSize,iconSize)
-    iconHolder:SetPoint("CENTER",face,"TOPLEFT",R-iconSize/2-6,-(32+ringSize/2))
-    local stationIcon=app.BazShared.ActionIcon(iconHolder,iconSize)
-    -- The text keeps 20 clear of the station icon.
-    local textWidth=(R-iconSize-6-20)-(L+ringSize+16)
+    -- The bar above already shows the station's icon, so the header text
+    -- runs to the drawer's right margin.
+    local textWidth=R-(L+ringSize+16)
     local function stationLine(s) return s.dial.."  |cff8a7350|||r  "..s.name end
     -- The station, then who's on and where from, level with the portrait.
     local station=caption(L+ringSize+16,52,textWidth,18,true)
@@ -121,7 +116,7 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         local b=face:CreateTexture(nil,"ARTWORK")
         b:SetPoint("BOTTOMLEFT",face,"TOPLEFT",L+(i-1)*pitch,-300)
         b:SetSize(pitch-2,1)
-        b:SetColorTexture(.56,.96,.05)
+        b:SetColorTexture(1,.68,.18)      -- amber, with the frame's gold
         bars[i]=b
     end
     divider(316)
@@ -231,15 +226,17 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     for _,control in ipairs({screen,more,unpack(keys)}) do control.tooltipBeside=drawer end
     local lastId,lastFrame,lastSource
     -- A visualizer from the song's loudness track (A to Z, 12 a second).
-    -- The game gives no spectrum, so each bar reads the track a few
-    -- samples apart and has its own shape, fuller in the lows and falling
-    -- off toward the highs. Bars jump up and fall back under gravity.
+    -- The game gives no spectrum, so the low bars follow the loudness and
+    -- the high bars follow its changes (the hits and beats), blended across
+    -- the meter so every part of it moves. Each bar reads the track a few
+    -- samples apart and has its own flutter. Bars jump up and fall back
+    -- under gravity.
     local TALL=25                     -- tallest bar
     local heights,targets,shape,lag={},{},{},{}
     for i=1,#bars do
         heights[i],targets[i]=0,0
         local f=(i-1)/(#bars-1)
-        shape[i]=.55+.45*math.sin(math.pi*math.min(1,f*1.4+.15))-.25*f
+        shape[i]=.88+.12*math.sin(math.pi*(f*.8+.1))-.08*f
         lag[i]=(i*7)%5-2              -- -2..2 samples, spread unevenly
     end
     local function sample(source,at)
@@ -259,10 +256,15 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
             lastFrame,lastSource=frame,source
             for i=1,#bars do
                 if source then
-                    local level=sample(source,frame+lag[i])
-                    -- A little flutter per bar, so neighbors don't move as one.
-                    local flutter=.75+.25*math.abs(math.sin(frame*1.7+i*2.3))
-                    targets[i]=math.min(1,level*shape[i]*flutter*1.25)
+                    local at=frame+lag[i]
+                    local level=sample(source,at)
+                    local hit=math.min(1,math.abs(level-sample(source,at-1))*3.5+level*.45)
+                    local f=(i-1)/(#bars-1)
+                    local mix=level*(1-f*.6)+hit*f*.6
+                    -- A little flutter per bar, so neighbors don't move as one;
+                    -- more toward the highs, which jump about more.
+                    local flutter=(.78-.12*f)+(.22+.12*f)*math.abs(math.sin(frame*1.7+i*2.3))
+                    targets[i]=math.min(1,mix*shape[i]*flutter*1.3)
                 else
                     targets[i]=0
                 end
@@ -302,8 +304,6 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
                 SetPortraitTextureFromCreatureDisplayID(portrait,h[3])
             end
         end
-        stationIcon:SetTexture("Interface\\Icons\\"..(app.stationIcons[id] or "INV_Misc_QuestionMark"))
-        stationIcon:SetDesaturated(not app.on)
         -- One size for every station's line: the largest at which even the
         -- longest name fits, so it doesn't change size as you tune.
         local size=18

@@ -1,3 +1,11 @@
+# WoW FM v008
+
+- The drawer's header drops its copy of the station icon, which the bar already shows, so the station, host and town have the full width.
+- The level meter is amber to match the radio's gold, and moves across its whole width: the low end follows the music's loudness and the high end its beats.
+- I Could Hear Your Heart on Blackrock Radio is a new recording with rewritten lyrics: a Silvermoon midwife who rises with the Scourge and remembers everything as Forsaken.
+- The painted backdrop on the bar and in the drawer fits inside the frame, corners included, and the bar's bronze dividers sit on top of it.
+- WoW FM's shared library files are under the MIT License, like the rest of the addon.
+
 # WoW FM v007
 
 - Added 24 songs across seven music stations. The radio now carries 102 songs with 6 hours and 27 minutes of music, plus 24 Trade Chat AM episodes.

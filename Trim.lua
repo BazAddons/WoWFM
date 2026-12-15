@@ -220,7 +220,8 @@ app.COPPER_INNER_LEFT = 30 * COMPACT_SCALE
 app.COPPER_INNER_RIGHT = 32 * COMPACT_SCALE
 app.COPPER_DIVIDER_HALF = 3 * COMPACT_SCALE
 function app.copperDivider(frame, x)
-    local part = frame:CreateTexture(nil, "BORDER", nil, 1)
+    -- Above the painted scene (BORDER 6), which sits over the frame's wood.
+    local part = frame:CreateTexture(nil, "BORDER", nil, 7)
     if not part:SetTexture(SHEET) then part:Hide() return nil end
     local dx, dy, dw, dh = unpack(DIVIDER)
     part:SetTexCoord(dx / W, (dx + dw) / W, dy / H, (dy + dh) / H)
@@ -286,24 +287,67 @@ function app.hasAtlas(name)
 end
 
 -- A painted backdrop inside the copper frame: Camelot's group finder scene.
--- It sits over the frame's own wood, fitted to the border's inner edge (20
--- in from the sides, about 22 from the top and bottom), with the text and
--- art above it. top: 0 to 1, where the crop starts down the picture;
--- bottom: where it ends. Returns the texture, or nil where the art is
--- missing.
+-- It sits over the frame's own wood, fitted to the border's inner edge,
+-- with the text and art above it. Measured on the sheet, the inside starts
+-- 30 pixels in on the left, 32 on the right and about 28 from the top and
+-- bottom (hanging or plain), and each inner corner is cut at an angle about
+-- 8 pixels across and 7 down. The scene follows that: a middle band edge to
+-- edge, and three steps at the top and bottom that pull in toward the
+-- corners. top: 0 to 1, where the crop starts down the picture; bottom:
+-- where it ends. Returns the scene, or nil where the art is missing.
 local SCENE = { sheet = 8373327, w = 1024, h = 512, box = { 1, 1, 450, 449 } }
-app.SCENE_SIDE, app.SCENE_TOP_HANGING, app.SCENE_TOP = 20, 18, 22
+app.SCENE_TOP = 28 * COMPACT_SCALE
+app.SCENE_TOP_HANGING = app.SCENE_TOP
+local CUT_W, CUT_H, STEPS = 8 * COMPACT_SCALE, 7 * COMPACT_SCALE, 3
 function app.copperScene(frame, top, bottom)
-    local t = frame:CreateTexture(nil, "BORDER", nil, 6)
-    if not t:SetTexture(SCENE.sheet) then t:Hide() return nil end
+    local probe = frame:CreateTexture(nil, "BORDER", nil, 6)
+    if not probe:SetTexture(SCENE.sheet) then probe:Hide() return nil end
     local x1, y1, x2, y2 = unpack(SCENE.box)
-    local h = y2 - y1
-    t:SetTexCoord(x1 / SCENE.w, x2 / SCENE.w, (y1 + h * (top or 0)) / SCENE.h, (y1 + h * (bottom or 1)) / SCENE.h)
-    function t.Fit(topInset)
-        t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", frame, "TOPLEFT", app.SCENE_SIDE, -(topInset or app.SCENE_TOP))
-        t:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -app.SCENE_SIDE, app.SCENE_TOP)
+    local u1, u2 = x1 / SCENE.w, x2 / SCENE.w
+    local v1 = (y1 + (y2 - y1) * (top or 0)) / SCENE.h
+    local v2 = (y1 + (y2 - y1) * (bottom or 1)) / SCENE.h
+    -- The middle band, then each step: how far it pulls in, and where.
+    local pieces = { probe }
+    for _ = 1, STEPS * 2 do
+        local t = frame:CreateTexture(nil, "BORDER", nil, 6)
+        t:SetTexture(SCENE.sheet)
+        pieces[#pieces + 1] = t
     end
-    t.Fit()
-    return t
+    local scene = { pieces = pieces, inset = app.SCENE_TOP }
+    local function Place()
+        local width, height = frame:GetSize()
+        if not (width and height) or width <= 0 or height <= 0 then return end
+        local left, right = app.COPPER_INNER_LEFT, app.COPPER_INNER_RIGHT
+        local topEdge, bottomEdge = scene.inset, app.SCENE_TOP
+        local w = width - left - right
+        local h = height - topEdge - bottomEdge
+        if w <= 0 or h <= 2 * CUT_H then return end
+        -- One rectangle inside the scene's area, in UI units from its top
+        -- left, cut from the matching part of the picture.
+        local function Put(t, x, y, pw, ph)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", frame, "TOPLEFT", left + x, -(topEdge + y))
+            t:SetSize(pw, ph)
+            t:SetTexCoord(u1 + (u2 - u1) * x / w, u1 + (u2 - u1) * (x + pw) / w,
+                v1 + (v2 - v1) * y / h, v1 + (v2 - v1) * (y + ph) / h)
+        end
+        Put(pieces[1], 0, CUT_H, w, h - 2 * CUT_H)
+        local step = CUT_H / STEPS
+        for n = 1, STEPS do
+            -- The step nearest the edge pulls in the most.
+            local pull = CUT_W * (STEPS - n + 0.5) / STEPS
+            Put(pieces[1 + n], pull, (n - 1) * step, w - 2 * pull, step)
+            Put(pieces[1 + STEPS + n], pull, h - n * step, w - 2 * pull, step)
+        end
+    end
+    function scene.Fit(topInset)
+        scene.inset = topInset or app.SCENE_TOP
+        Place()
+    end
+    function scene:SetShown(shown) for _, t in ipairs(pieces) do t:SetShown(shown) end end
+    function scene:Show() self:SetShown(true) end
+    function scene:Hide() self:SetShown(false) end
+    frame:HookScript("OnSizeChanged", Place)
+    Place()
+    return scene
 end
