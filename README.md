@@ -1,6 +1,8 @@
 # WoW FM
 
-v007 includes 102 songs, 24 talk episodes and eight stations. Click the Studio bar to open the drawer and use the dial or presets to tune in.
+[![Forever 1.60.1](https://img.shields.io/badge/Forever-1.60.1-c69b3a)](https://www.curseforge.com/wow/addons/wow-fm) [![Retail 12.1.7](https://img.shields.io/badge/Retail-12.1.7-0074e0)](https://www.curseforge.com/wow/addons/wow-fm) [![Latest Release](https://img.shields.io/github/release-date/BazAddons/WoWFM?label=Latest%20Release&color=2ea44f)](https://github.com/BazAddons/WoWFM/releases/latest) [![website bazaddons.com](https://img.shields.io/badge/website-bazaddons.com-e8590c)](https://bazaddons.com)
+
+WoW FM has 102 songs, 24 talk episodes and eight stations. Click the Studio bar to open the drawer and use the dial or presets to tune in.
 
 Type `/wowfm` to open the receiver. Pick a station, use Mix to shuffle across presets, or explore the guide for stories and talk shows. Close the panel to keep listening. Use the power button to stop and restore game music.
 
