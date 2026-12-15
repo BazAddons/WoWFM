@@ -25,7 +25,7 @@ local function panel(name, w, h, file)
     -- comes free and follows the mouse.
     local function Cursor()
         local x,y = GetCursorPosition()
-        local scale = UIParent:GetEffectiveScale()
+        local scale = f:GetEffectiveScale()
         return x/scale, y/scale
     end
     local Free
@@ -49,6 +49,7 @@ local function panel(name, w, h, file)
     -- within STICK, and from there it is stuck as above.
     function Free(self)
         local top,screen = self:GetTop(),UIParent:GetTop()
+        screen = screen and screen/self:GetScale()
         if top and screen and screen-top<=STICK and not pulledFree then
             self:StopMovingOrSizing()
             local x,y = self:GetCenter()
@@ -86,12 +87,15 @@ local function panel(name, w, h, file)
         -- The compact radio sticks to the top of the screen: let go near
         -- it and the radio snaps up to hang from it.
         local top,screen = self:GetTop(),UIParent:GetTop()
+        screen = screen and screen/self:GetScale()
         if updateHangers and top and screen and screen-top<=STICK then
             y = y + screen - top
             self:ClearAllPoints()
             self:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
         end
-        app.db.x, app.db.y = x - UIParent:GetWidth()/2, y - UIParent:GetHeight()/2
+        -- Saved in screen units, so a new scale keeps the radio where it was.
+        local s = self:GetScale()
+        app.db.x, app.db.y = x*s - UIParent:GetWidth()/2, y*s - UIParent:GetHeight()/2
         if updateHangers then updateHangers() end
     end)
     local face=f
@@ -120,6 +124,7 @@ local function panel(name, w, h, file)
         -- dragging that letting go would snap it there.
         updateHangers = function()
             local top,screen = f:GetTop(),UIParent:GetTop()
+            screen = screen and screen/f:GetScale()
             local now = top and screen and screen-top<=(moving and STICK or 2) or false
             if now~=hanging then
                 hanging=now
@@ -182,7 +187,7 @@ local function show(compact)
         attachGuide(stack)
         if not mini:IsShown() then
             mini:ClearAllPoints()
-            mini:SetPoint("CENTER",UIParent,"CENTER",app.db.x or 0,app.db.y or 0)
+            mini:SetPoint("CENTER",UIParent,"CENTER",(app.db.x or 0)/mini:GetScale(),(app.db.y or 0)/mini:GetScale())
             mini:Show()
         end
         studio.SetOpen(not compact)
@@ -192,7 +197,7 @@ local function show(compact)
     attachGuide(full)
     local f = compact and mini or full
     f:ClearAllPoints()
-    f:SetPoint("CENTER",UIParent,"CENTER",app.db.x or 0,app.db.y or 0)
+    f:SetPoint("CENTER",UIParent,"CENTER",(app.db.x or 0)/f:GetScale(),(app.db.y or 0)/f:GetScale())
     f:Show()
 end
 local function toggle()
@@ -632,6 +637,7 @@ end)
 local function createNotice()
     local f=CreateFrame("Frame","WoWFMNowPlaying",UIParent)
     f:Hide()
+    f:SetScale(app.scale())
     f:SetSize(342,78)
     f:SetPoint("TOP",UIParent,"TOP",0,-96)
     f:SetFrameStrata("MEDIUM")
@@ -674,7 +680,7 @@ local function notify(i,text)
         if toast then toast:Hide() end
         return
     end
-    -- DJ handoffs, Live slices and preference refreshes keep the same title.
+    -- DJ handoffs and preference refreshes keep the same title.
     if not changed then return end
     toast=toast or createNotice()
     toast.age=0
@@ -708,10 +714,6 @@ local function favorites()
 end
 full:SetScript("OnHide",function() guide:Hide() end)
 local screen = button(cabinet,256,110,276,100,"Station guide",toggleGuide)
-local function countdown()
-    local sync=app.sync
-    return math.max(0,math.ceil(sync.target+(sync.fraction or 0)-(GetServerTime() or sync.target)))
-end
 local function nextLines()
     if app.sleep then
         GameTooltip:AddLine(app.sleepLabel(),1,.82,0)
@@ -787,8 +789,6 @@ local function displayControls(display, hint, action)
             else
                 GameTooltip:AddLine(last and "Right-click • Finish story" or "Right-click • Next chapter",1,.82,0)
             end
-        elseif app.sync then
-            GameTooltip:AddLine((app.sync.live and "Live schedule" or "Shared start").." • Tune a preset to leave",1,.82,0)
         elseif app.mix then
             GameTooltip:AddLine("Right-click • Next song in FM Mix",1,.82,0)
         elseif app.on and (#stations[app.db.station].tracks > 1 or (app.track and app.track.isBreak)) then
@@ -809,6 +809,26 @@ end
 displayControls(screen,"Station guide",toggleGuide)
 displayControls(expand,expandHint,expandAction)
 studio=app.createStudio(mini,label,fit,button,powerButton,volumeControl,displayControls,toggleGuide)
+-- One size for every WoW FM window. The guide sits inside the radio and
+-- scales with it; the drawer and the now playing notice follow the setting.
+function app.scale()
+    local value=app.db and tonumber(app.db.scale)
+    return value and math.min(1.5,math.max(.5,value)) or 1
+end
+function app.setScale(value)
+    app.db.scale=value
+    local s=app.scale()
+    for _,f in ipairs({full,mini,WoWFMDrawer,toast}) do
+        if f then f:SetScale(s) end
+    end
+    for _,f in ipairs({full,mini}) do
+        if f:IsShown() then
+            f:ClearAllPoints()
+            f:SetPoint("CENTER",UIParent,"CENTER",(app.db.x or 0)/s,(app.db.y or 0)/s)
+        end
+    end
+    if guide and guide:IsShown() and guide.Place then guide.Place() end
+end
 -- The drawer goes with the bar.
 mini:HookScript("OnHide",function() studio.SetOpen(false,true) end)
 -- The bar and drawer as one frame, for the station guide to sit beside.
@@ -887,18 +907,10 @@ local function tick()
         return
     end
     if studio.IsOpen() then
-        studio.UpdateClock(app.sync and not app.track and countdown(),storyStart,storyLength)
+        studio.UpdateClock()
     end
     pageTitle(title)
     pageTitle(miniTitle)
-    if app.sync and not app.track then
-        local left=countdown()
-        status:SetFormattedText(app.sync.live and "LIVE %ds" or "SYNC %ds",left)
-        miniMode:SetText(app.sync.live and "LIVE IN" or "SYNC IN")
-        miniTime:SetFormattedText("%d:%02d",math.floor(left/60),left%60)
-        meter(false)
-        return
-    end
     if not app.track then
         miniTime:SetText("")
         meter(false)
@@ -917,7 +929,7 @@ local function tick()
         meter(storyLength~=nil,storyLength and position/duration)
         return
     end
-    local mode=app.sync and (app.sync.live and "LIVE" or "SYNC") or app.mix and "MIX"
+    local mode=app.mix and "MIX"
     if app.story then mode=app.story.index.."/"..#app.story.reel.chapters end
     miniMode:SetText(mode or (app.track.isBreak and "BREAK" or "ON AIR"))
     local clock=app.db.timeLeft and "-"..mmss(duration-position) or mmss(math.floor(position))
@@ -930,7 +942,7 @@ local function tick()
     meter(true,math.min(1,position/duration))
 end
 local function updateClock(self,dt)
-    if not app.track and not app.sync then return end
+    if not app.track then return end
     self.clock = (self.clock or 0)+dt
     if self.clock > .25 then self.clock = 0 tick() end
 end
@@ -974,16 +986,12 @@ function app.refresh()
     end
     local text = not on and "Standby" or app.problem or (app.track and (app.track.episode or app.track.title)) or s.genre
     local state = not on and "OFF" or app.problem and "NO SIGNAL" or app.track and "ON AIR" or "OFF AIR"
-    if app.sync then
-        state=app.sync.live and "LIVE" or "SYNC"
-        if not app.track then
-            local first=app.preview(i)
-            text=first.episode or first.title
-        end
-    end
     if app.mix then state="MIX" end
     if app.story then state=app.story.index.."/"..#app.story.reel.chapters end
     if app.track and app.track.isBreak then text=text:match(" • (.+)$") or text end
+    -- DJ talk plays with an empty title line, the way a radio shows nothing
+    -- new while the hosts are talking. The guide and Find still name it.
+    if app.track and app.track.talk and on and not app.problem then text="" end
     freq:SetText(s.dial)
     name:SetText(s.name)
     status:SetText(state)
@@ -1041,7 +1049,9 @@ local mapClick
 app.launcher = app.BazLauncher:Create({
     name = "WoW FM", icon = "Interface\\Icons\\INV_Misc_EngGizmos_20",
     store = function() return app.db or WoWFMDB end,
-    click = function(which) mapClick(which) end,
+    settings = function() mapClick("LeftButton") end,
+    rightClick = { "toggle the radio", function() mapClick("RightButton") end },
+    middleClick = { "open the station guide", function() mapClick("MiddleButton") end },
     defaultAngle = 225,
     description = "Where to open WoW FM from: a minimap button, the addon compartment menu, or neither. If the compartment menu is unavailable, its option uses the minimap button. /wowfm always works.",
 })
@@ -1050,14 +1060,11 @@ local lastStamp
 local function mapStatus()
     local item=app.track
     if app.problem then return "No signal" end
-    if app.sync and not item then
-        return (app.sync.live and "Live in " or "Shared start in ")..mmss(countdown())
-    end
     if not item then return app.on and "Off air" or "Standby" end
     local elapsed=app.elapsed()
     if item.intro and elapsed<item.intro then return "DJ • Song in "..mmss(item.intro-elapsed) end
     local mode=app.story and (app.story.reel.title.." • "..app.story.index.."/"..#app.story.reel.chapters)
-        or app.sync and (app.sync.live and "Live" or "Shared") or app.mix and "FM Mix" or "On air"
+        or app.mix and "FM Mix" or "On air"
     if storyLength then
         local unit=app.story.catalog==app.series and "series" or "story"
         return mode.." • "..mmss(storyLength-storyStart-elapsed).." left in "..unit
@@ -1074,25 +1081,20 @@ refreshMap=function(stamp)
     elseif app.track then
         GameTooltip:AddLine(app.track.title,1,1,1,true)
         nextLines()
-    elseif app.sync then
-        local nextItem=app.preview(app.db.station)
-        if nextItem then GameTooltip:AddLine(nextItem.title,1,1,1,true) end
     end
-    GameTooltip:AddLine("Left-click • Toggle radio",.82,.76,.62)
-    GameTooltip:AddLine("Middle-click • Station guide",.82,.76,.62)
-    GameTooltip:AddLine("Shift-click • Recently played",.82,.76,.62)
-    GameTooltip:AddLine("Ctrl-click • Favorites",.82,.76,.62)
-    GameTooltip:AddLine("Right-click • Settings",.82,.76,.62)
+    for _,hint in ipairs(app.launcher:Hints()) do GameTooltip:AddLine(hint,.82,.76,.62) end
+    GameTooltip:AddLine("Shift-click for recently played",.82,.76,.62)
+    GameTooltip:AddLine("Ctrl-click for favorites",.82,.76,.62)
 end
 -- Live: rebuilt whenever the status line changes while you hover.
 app.launcher.options.tooltip = function() if app.db then refreshMap() end end
 app.launcher.options.tooltipKey = function() return app.db and mapStatus() end
 function mapClick(which)
-    if which=="RightButton" then app.openSettings()
+    if which=="RightButton" then toggle()
     elseif which=="MiddleButton" then show(false) guide:Show()
     elseif IsControlKeyDown() then favorites()
     elseif IsShiftKeyDown() then recent()
-    else toggle() end
+    else app.openSettings() end
 end
 function app.centerRadio()
     app.db.x,app.db.y = 0,0
@@ -1141,6 +1143,7 @@ map:SetScript("OnEvent",function(_,event)
         if app.db.launcherMode == nil then app.db.launcherMode = app.db.hideMap and "off" or "minimap" end
         app.db.hideMap = nil
     end
+    app.setScale(app.db.scale)
     app.tune(app.db.station,false)
     app.installSettings()
     app.applyPreferences()
@@ -1158,14 +1161,6 @@ SlashCmdList.WOWFM = function(msg)
         app.applyPreferences()
         show(false)
     elseif stations[id] then app.tune(id,true) show(false)
-    elseif cmd=="sync" or cmd:match("^sync ") then
-        local preset=cmd=="sync" and app.db.station or tonumber(cmd:match("^sync +(%d+)$") or "")
-        local ok,reason=app.syncStart(preset)
-        if ok then show(false) else print("WoW FM • "..reason) end
-    elseif cmd=="live" or cmd:match("^live ") then
-        local preset=cmd=="live" and app.db.station or tonumber(cmd:match("^live +(%d+)$") or "")
-        local ok,reason=app.syncStart(preset,true)
-        if ok then show(false) else print("WoW FM • "..reason) end
     elseif cmd == "settings" or cmd == "options" then app.openSettings()
     elseif cmd == "next" then app.nextTrack()
     elseif cmd=="resume" then app.checkAudio(true)
@@ -1188,7 +1183,6 @@ SlashCmdList.WOWFM = function(msg)
     elseif cmd=="find" or cmd:match("^find ") or cmd=="songs" or cmd:match("^songs ") then
         show(false)
         guide.Find(cmd:match("^%a+ +(.+)$"),cmd:match("^songs") and 2 or 1)
-    elseif cmd == "liveguide" then show(false) guide.ShowLive()
     elseif cmd=="breaks" or cmd:match("^breaks ") then
         local preset,index=cmd:match("^breaks +(%d+) +(%d+)$")
         preset=cmd=="breaks" and app.db.station or tonumber(preset or cmd:match("^breaks +(%d+)$") or "")

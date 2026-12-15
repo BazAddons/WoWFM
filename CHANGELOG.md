@@ -1,3 +1,18 @@
+# WoW FM v009
+
+- Blackrock Radio sounds like a real station. Gravelbeard now has a co-host, Pip Sparkwhistle, who has run the board for six years, and the two of them fill the breaks with 24 new segments: weekend stories, Forge Weather, Gryphon Traffic, Ram of the Week, games and the regulars who call in on the phone lines.
+- Six new callers on Blackrock: Old Mother Gravelbeard, Durgan Ironfold, Fizzwick Gearlock, Marla Haybrook, Brother Aldous and Snorri the Kid. Their voices come through the phone line.
+- Blackrock songs get new spoken intros, station IDs between songs, and now and then a host names the song that just ended.
+- The DJ talk sits under the music instead of over it, at the same level on every clip.
+- Blackrock's older guest intros, read in a different voice, are retired.
+- Skipping a song counts like hearing it through, so skipping still reaches the breaks and the talk.
+- While the hosts are talking, the radio's title line stays empty. The station guide and Find still name every segment.
+- A Size slider on the Receiver page scales the radio, the station guide and the now playing notice together.
+- The minimap button works like every other Baz addon's: left-click for settings, right-click to toggle the radio, middle-click for the station guide. Shift-click and Ctrl-click are unchanged.
+- Live and Shared start are removed.
+- Song titles lose their version tags: I Could Hear Your Heart, She Can Heal You Now and For the Alliance.
+- The voice list names Pip and every caller.
+
 # WoW FM v008
 
 - The drawer's header drops its copy of the station icon, which the bar already shows, so the station, host and town have the full width.

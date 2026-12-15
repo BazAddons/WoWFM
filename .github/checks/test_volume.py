@@ -10,7 +10,6 @@ def check(path):
     app={db={station=1,dj="always"},refresh=function() end}
     now,played=1000,0
     function GetTime() return now end
-    function GetServerTime() return math.floor(now) end
     level,bg=.29,"0"
     function GetCVar(name)
         if name=="Sound_EnableSoundWhenGameIsInBG" then return bg end
@@ -102,9 +101,6 @@ def check(path):
             end
         end
         assert(app.playStory(1,1))
-        assert(app.syncStart(1,false))
-        now=app.sync.target
-        timers[#timers].callback()
         assert(app.track and loop and level==.56)
         app.tune(1,false)
         assert(not loop and level==.29 and enabled==setting and bg=="0")

@@ -138,7 +138,7 @@ function app.setSleep(value)
         if value~="end" and not (minutes and minutes>=1 and minutes<=180) then
             return "Use /wowfm sleep end, 1-180 or off."
         end
-        if not app.track and (value=="end" or not app.sync) then return "Start a program first." end
+        if not app.track then return "Start a program first." end
     end
     clearSleep()
     if minutes then
@@ -183,7 +183,6 @@ local function endAfter(seconds,callback)
 end
 
 -- A slow frame can delay the song. Local playback gets the entire recording.
--- Shared broadcasts keep their original server deadline.
 local function beginAudio(sound,version)
     handle,start,app.track=sound,GetTime(),version
     if not version.split then return end
@@ -194,11 +193,9 @@ local function beginAudio(sound,version)
         local ok,nextSound=playFile(version.clean.path)
         if ok and nextSound then
             voiceHandle,handle=handle,nextSound
-            if not app.sync then
-                start=GetTime()-version.intro
-                timer:Cancel()
-                endAfter(version.clean.seconds,localFinish)
-            end
+            start=GetTime()-version.intro
+            timer:Cancel()
+            endAfter(version.clean.seconds,localFinish)
         else
             app.tune(app.db.station,false)
             app.problem="Check audio files or sound settings"
@@ -221,7 +218,33 @@ for _,station in ipairs(app.stations) do
     end
 end
 
--- Local failures last only until the next tune. Never alter the shared schedule.
+-- Mixed DJ talk (Talk.lua): chatter and ads join the station's breaks, and
+-- each song gets short spoken lines that hand off to the uncut record.
+for id,talk in pairs(app.talk or {}) do
+    local station=app.stations[id]
+    if station then
+        for _,pool in ipairs({talk.chatter,talk.ads}) do
+            for _,spot in ipairs(pool or {}) do table.insert(station.breaks,spot) end
+        end
+        for _,track in ipairs(station.tracks) do
+            local backs=talk.backs and talk.backs[track.title]
+            if backs and not track.episode then track.backs=backs end
+            local lines=talk.lines and talk.lines[track.title]
+            if lines and not track.episode then
+                local song=track.clean or {path=track.path,seconds=track.seconds}
+                song.artist=track.artist
+                track.plain=song
+                track.lines={}
+                for i,line in ipairs(lines) do
+                    track.lines[i]={title=track.title,artist=track.artist,path=line.path,intro=line.seconds,
+                        seconds=line.seconds+song.seconds,follow=song}
+                end
+            end
+        end
+    end
+end
+
+-- Local failures last only until the next tune.
 local failed = {}
 local function available(version)
     return version and version.path and not failed[version.path] and not (version.follow and failed[version.follow.path])
@@ -295,10 +318,10 @@ end
 
 local function startVersion(track, version)
     version = version or track
-    if not app.sync and not available(version) then return false end
+    if not available(version) then return false end
     local ok, sound = playFile(version.path)
     if not (ok and sound) then
-        if not app.sync then failed[version.path]=true end
+        failed[version.path]=true
         return false
     end
     version.title = track.title
@@ -378,7 +401,7 @@ end
 local function nextIndex(id)
     local list = app.stations[id].tracks
     local order=deckFor(id,false,1)
-    if pass and pass.id==id and not (app.mix or app.story or app.sync) and order then
+    if pass and pass.id==id and not (app.mix or app.story) and order then
         for _,index in ipairs(order) do
             if not pass.heard[list[index].title] then return index end
         end
@@ -400,8 +423,32 @@ local function nextIndex(id)
     return first
 end
 
-local function preferred(track)
+-- Songs with spoken lines: about three plays in four open with one of the
+-- station host's lines, never the same twice. Older guest introductions are
+-- retired here so only the host introduces records; otherwise the song plays.
+local function talkVersion(track)
+    local db=app.db
+    if not track.lines then return end
+    if db.dj=="off" or (db.dj~="always" and math.random(4)==1) then
+        return available(track.plain) and track.plain or nil
+    end
+    local options=track.lines
+    db.talkLast=db.talkLast or {}
+    local last=db.talkLast[track.title]
+    local pool={}
+    for i,version in ipairs(options) do
+        if available(version) and (i~=last or #options==1) then pool[#pool+1]=i end
+    end
+    if #pool==0 then return available(track.plain) and track.plain or nil end
+    local pick=pool[math.random(#pool)]
+    db.talkLast[track.title]=pick
+    return options[pick]
+end
+
+local function preferred(track, starting)
     local db = app.db
+    local talk = starting and talkVersion(track)
+    if talk then return talk end
     if available(track.clean) and (db.dj == "off" or (db.dj ~= "always" and db.cleanNext and db.cleanNext[track.path])) then
         return track.clean
     end
@@ -411,10 +458,6 @@ local function preferred(track)
 end
 
 function app.preview(id)
-    if app.sync and app.db.station==id then
-        local track=app.sync.joinItem or app.stations[id].tracks[app.sync.index]
-        return track,track
-    end
     local list = app.stations[id].tracks
     local index = nextIndex(id)
     for _=1,#list do
@@ -441,8 +484,7 @@ function app.setBreakRate(value)
     app.refresh()
 end
 
--- A skip or a DJ handoff never reaches this counter. Shared clocks have
--- their own fixed sequence, independent of local listening preferences.
+-- A skip or a DJ handoff never reaches this counter.
 local function countProgram(count)
     local interval=intervals[app.breakRate()]
     if not interval then return 0,false end
@@ -453,7 +495,7 @@ end
 function app.setAfterPass(value)
     app.db.afterPass=value
     pass=nil
-    if not app.story and not app.sync and not app.mix and app.track and not app.track.isBreak then
+    if not app.story and not app.mix and app.track and not app.track.isBreak then
         stayLocal=nil
         markSong(app.db.station,app.track.title)
     end
@@ -466,7 +508,7 @@ function app.setSolo(value)
 end
 
 function app.afterSolo(id)
-    if app.mix or app.story or app.sync or stayLocal or app.db.station~=id
+    if app.mix or app.story or stayLocal or app.db.station~=id
         or not app.track or app.track.isBreak then return end
     local s=app.stations[id]
     if s.band~="FM" then return end
@@ -511,12 +553,6 @@ end
 
 function app.upcomingBreak(id)
     if app.story then return end
-    if app.sync then
-        if app.db.station==id and app.sync.count==3 then
-            return app.stations[id].breaks[app.sync.spot]
-        end
-        return
-    end
     if app.db.noBreaks or app.db.station~=id or not app.track or app.track.isBreak then return end
     local action=app.afterSolo(id)
     if action then
@@ -526,166 +562,6 @@ function app.upcomingBreak(id)
     end
     local _,due=countProgram(app.mix and app.mix.finished or finished[id])
     if due then return nextSpot(id) end
-end
-
--- Both shared modes use the same sequence. The cursor describes the NEXT item.
-local function takeItem(station,cursor)
-    if cursor.count==3 and #station.breaks>0 then
-        local item=station.breaks[cursor.spot]
-        cursor.spot=cursor.spot % #station.breaks + 1
-        cursor.count=0
-        return item
-    end
-    local item=station.tracks[cursor.index]
-    cursor.index=cursor.index % #station.tracks + 1
-    cursor.count=#station.breaks>0 and cursor.count+1 or 0
-    return item
-end
-
--- All clients use the server epoch as the origin of a repeating timetable.
--- Keep the cycle in integer milliseconds so rounding never moves a boundary.
-local cycles={}
-local function liveCycle(station)
-    local pack=_G and _G.WoWFMLiveData
-    if type(pack)~="table" or pack.step~=8 then pack=nil end
-    if cycles[station] and cycles[station].pack==pack then return cycles[station] end
-    local cycle={duration=0,pack=pack}
-    local cursor={index=1,count=0,spot=1}
-    repeat
-        local index,count,spot=cursor.index,cursor.count,cursor.spot
-        local item=takeItem(station,cursor)
-        local name=pack and item.path:match("([^\\]+%.ogg)$")
-        local parts=name and pack[name] or 0
-        if count~=3 or pack then
-            cycle[#cycle+1]={at=cycle.duration,index=index,count=count,spot=spot,item=item,parts=parts,name=name}
-        end
-        cycle.duration=cycle.duration+math.floor(item.seconds*1000+.5)
-    until cursor.index==1 and cursor.count==0 and cursor.spot==1
-    cycles[station]=cycle
-    return cycle
-end
-
-function app.livePreview(id,now)
-    local station=app.stations[id]
-    now=now or (GetServerTime and GetServerTime())
-    if not station or #station.tracks==0 or type(now)~="number" then return end
-    local cycle=liveCycle(station)
-    local phase=((now+1)*1000)%cycle.duration
-    local entry,delay=cycle[1],cycle.duration-phase
-    -- Wait for a whole server second that we can observe crossing.
-    for _,candidate in ipairs(cycle) do
-        if candidate.at>=phase then
-            entry,delay=candidate,candidate.at-phase
-            break
-        end
-        if candidate.parts>0 then
-            local part=math.ceil((phase-candidate.at)/8000)
-            if part<=candidate.parts then
-                local offset=part*8
-                return candidate.item,1+(candidate.at+offset*1000-phase)/1000,
-                    {index=candidate.index,count=candidate.count,spot=candidate.spot,
-                     part=part,parts=candidate.parts,name=candidate.name,offset=offset}
-            end
-        end
-    end
-    return entry.item,1+delay/1000,entry
-end
-
--- Shared starts use a fixed program independent of saved local preferences.
--- Anchor every deadline to the start so late frames do not add up over time.
-function app.syncStart(id,live,expectedStartMs)
-    local station=app.stations[id]
-    if not station or #station.tracks==0 then return false,"Choose a preset with audio." end
-    local now=GetServerTime and GetServerTime()
-    if type(now)~="number" or now<=0 then return false,"Server clock unavailable." end
-    local session={index=1,count=0,spot=1,target=now-now%60+60}
-    if live then
-        local item,delay,entry=app.livePreview(id,now)
-        if expectedStartMs and now*1000+math.floor(delay*1000+.5)~=expectedStartMs then
-            return false,"The schedule changed. Choose a new start."
-        end
-        session.index,session.count,session.spot=entry.index,entry.count,entry.spot
-        session.target=now+math.floor(delay)
-        session.fraction=delay-math.floor(delay)
-        session.live=true
-        session.joinItem=item
-        if entry.part then session.section=entry end
-    end
-    stop()
-    app.mix,pass=nil,nil
-    failed={}
-    local timeout=GetTime()+session.target-now+2
-    app.sync,app.on,app.db.station=session,true,id
-    local function fail(message)
-        stop()
-        app.sync=nil
-        app.problem=message
-        app.refresh()
-    end
-    local function queue(delay,callback)
-        local pending
-        pending=C_Timer.NewTimer(delay,function()
-            if app.sync~=session or timer~=pending then return end
-            timer=nil
-            callback()
-        end)
-        timer=pending
-    end
-    local advance
-    local function playSection()
-        local section=session.section
-        local part=section.part
-        local file=section.name:sub(1,-5).."-"..part..".ogg"
-        local ok,sound=playFile("Interface\\AddOns\\WoWFMLive\\Audio\\"..file)
-        if not (ok and sound) then return fail("Check WoW FM Live audio pack") end
-        if handle then StopSound(handle,15) end
-        handle=sound
-        if part<section.parts then
-            section.part=part+1
-            local delay=start+section.part*8-GetTime()
-            if delay<=0 then return fail("Sync lost • restart sync") end
-            queue(delay,playSection)
-        else
-            queue(math.max(.01,session.deadline-GetTime()),advance)
-        end
-    end
-    advance=function()
-        if app.sleep=="end" then return app.tune(id,false) end
-        local stamp=GetTime()
-        if stamp-session.deadline>2 then return fail("Sync lost • restart sync") end
-        local item=takeItem(station,session)
-        stop()
-        if session.joinItem and session.section then
-            session.joinItem=nil
-            start=session.deadline-session.section.offset
-            session.deadline=start+item.seconds
-            app.track=item
-            playSection()
-            if app.sync==session then remember(item,item) app.refresh() end
-            return
-        end
-        session.joinItem,session.section=nil,nil
-        if not startVersion(item) then return fail("Check shared audio files") end
-        session.deadline=session.deadline+item.seconds
-        queue(session.deadline-stamp,advance)
-        app.refresh()
-    end
-    local function waitForStart()
-        local clock=GetServerTime()
-        if type(clock)~="number" or clock>session.target or clock<now or GetTime()>timeout then
-            return fail("Sync lost • restart sync")
-        end
-        local left=session.target-clock
-        if left>0 then
-            queue(left>1 and left-1 or .05,waitForStart)
-            return
-        end
-        session.deadline=GetTime()+(session.fraction or 0)
-        if (session.fraction or 0)>0 then queue(session.fraction,advance) else advance() end
-    end
-    waitForStart()
-    app.refresh()
-    return true
 end
 
 -- Shuffle each FM library. Favor a station only when deferring it would
@@ -792,12 +668,12 @@ local function finishPass(id,action,skipped)
     fillMix(app.mix,id,app.track and app.track.title,pass and id)
     pass=nil
 end
--- Attach a continuation to the local program, never to a clock or DJ handle.
+-- Attach a continuation to the local program, never to a DJ handle.
 -- The same option survives a split intro or a separate alternate lead-in.
 function app.followChapter(number)
     local t=app.track
     local reel=app.stories and app.stories[number]
-    if not t or not reel or app.story or app.sync or app.sleep=="end" then return end
+    if not t or not reel or app.story or app.sleep=="end" then return end
     for index,chapter in ipairs(reel.chapters) do
         local item=chapter.item
         if reel.chapters[index+1] and (t.path==item.path or t==item.clean or t==item.alternate) then
@@ -827,6 +703,18 @@ local function followNext()
     if not ok then print("WoW FM • "..reason) end
     return ok
 end
+-- After a talk song ends on its own, about one time in three the host names
+-- it on the way out, but never right before a break or with DJ talk off.
+local function backAnnounce(id,ended,spot,action)
+    if spot or action or app.mix or app.story or app.db.dj=="off" or not ended or ended.isBreak then return end
+    for _,track in ipairs(app.stations[id].tracks) do
+        if track.title==ended.title then
+            local backs=track.backs
+            if not backs or math.random(3)~=1 then return end
+            return backs[math.random(#backs)]
+        end
+    end
+end
 local function schedule(id)
     endAfter(app.track.follow and app.track.intro or app.track.seconds,function()
         if app.track.follow then
@@ -852,7 +740,13 @@ local function schedule(id)
                 finished[id]=countProgram(finished[id])
             end
         end
+        local back=backAnnounce(id,app.track,spot,action)
         stop()
+        if back and startVersion(back) then
+            schedule(id)
+            app.refresh()
+            return
+        end
         -- Each failed attempt rules out one more path in this rotation.
         while spot and not startVersion(spot) do
             played(id,index,true)
@@ -883,9 +777,9 @@ play=function(request)
         local track = list[index]
         index = index % #list + 1
         local choice
-        if not pass or not pass.heard[track.title] then choice=preferred(track) end
+        if not pass or not pass.heard[track.title] then choice=preferred(track,true) end
         while choice and not startVersion(track,choice) do
-            choice=preferred(track)
+            choice=preferred(track,true)
         end
         if choice then
             markSong(id,track.title)
@@ -963,12 +857,9 @@ function app.startMix(selection)
     pass=nil
     app.db.mixStations=count<total and ids or nil
     local id=app.db.station
-    local keep=not app.sync and not app.story and ids[id] and app.track and not app.track.isBreak
+    local keep=not app.story and ids[id] and app.track and not app.track.isBreak
     local home=app.mix and app.mix.home or app.story and app.story.home or id
-    if not keep then
-        stop()
-        app.sync=nil
-    end
+    if not keep then stop() end
     failed={}
     app.on=true
     app.mix={finished=0,stations=ids,home=home}
@@ -999,14 +890,12 @@ end
 local observed,misses,retryAt,backoff
 function app.checkAudio(force)
     if not app.on then return end
-    -- A partial live join already refreshes the sound handle on each boundary.
-    if app.sync and app.sync.section then return end
     local now=GetTime()
     if observed~=handle then
         observed,misses,retryAt,backoff=handle,0,0,1
     end
     if not handle or not app.track then
-        if not app.problem or app.sync then return end
+        if not app.problem then return end
         if not force and now<(retryAt or 0) then return end
         retryAt=now+5
         app.tune(app.db.station,true)
@@ -1029,7 +918,6 @@ function app.checkAudio(force)
         misses=misses+1
         if misses<2 then return end
     end
-    if app.sync and app.sync.deadline-now<1 then return end
     local music=track.clean and elapsed>=track.intro
     local source=music and track.clean or track
     local ok,sound=playFile(source.path)
@@ -1046,10 +934,8 @@ function app.checkAudio(force)
         beginAudio(sound,track)
     end
     observed,misses=sound,0
-    if not app.sync then
-        timer:Cancel()
-        endAfter(music and source.seconds or length,localFinish)
-    end
+    timer:Cancel()
+    endAfter(music and source.seconds or length,localFinish)
     app.refresh()
 end
 
@@ -1058,13 +944,12 @@ function app.tune(id, power, request)
     if not power then clearSleep() end
     if app.story and not power then id=app.story.home end
     if app.mix and not power then id=app.mix.home end
-    if not request and not app.sync and not app.story and app.on and power and app.db.station == id and app.track then
+    if not request and not app.story and app.on and power and app.db.station == id and app.track then
         if app.mix then app.mix=nil stayLocal=true app.refresh() end
         return
     end
     stayLocal,pass=nil,nil
     app.mix=nil
-    app.sync=nil
     stop()
     failed={}
     app.db.station, app.on = id, power
@@ -1081,7 +966,7 @@ local function requestLocal(id,item,version)
     if not (ok and sound) then return false,"Can't play "..item.title..". Check audio files and sound settings." end
     stop()
     stayLocal,pass=nil,nil
-    app.mix,app.sync=nil,nil
+    app.mix=nil
     failed={}
     if item.isBreak then
         finished[id]=0
@@ -1203,7 +1088,7 @@ function app.playStory(number,index,catalog,lengths)
     local home=app.story and app.story.home or app.db.station
     stop()
     failed={}
-    app.sync,app.mix,pass=nil,nil,nil
+    app.mix,pass=nil,nil
     -- Keep the actual versions already heard, even if DJ preferences change.
     lengths=lengths or {}
     for n=1,index-1 do
@@ -1224,16 +1109,35 @@ end
 
 function app.nextTrack()
     if app.story then return advanceStory(true) end
-    if app.sync then return end
     if app.followUp and followNext() then return end
     if not app.on or (not app.mix and app.track and not app.track.isBreak and #app.stations[app.db.station].tracks < 2) then return end
-    local action=app.afterSolo(app.db.station)
+    local id=app.db.station
+    local action=app.afterSolo(id)
     if action then
-        finishPass(app.db.station,action,true)
+        finishPass(id,action,true)
         if action=="standby" then return end
     end
+    -- A skipped song counts like a finished one, so skipping still reaches
+    -- the station's breaks and talk, the same as listening through.
+    local spot,index
+    if not action and app.track and not app.track.isBreak then
+        spot,index=app.upcomingBreak(id)
+        if app.mix then app.mix.finished=countProgram(app.mix.finished)
+        else finished[id]=countProgram(finished[id]) end
+    end
     stop()
-    advance()
+    while spot and not startVersion(spot) do
+        played(id,index,true)
+        spot,index=nextSpot(id)
+    end
+    if spot then
+        played(id,index,true)
+        app.db.lastBreak=app.db.lastBreak or {}
+        app.db.lastBreak[id]=index
+        schedule(id)
+    else
+        advance()
+    end
     app.refresh()
 end
 

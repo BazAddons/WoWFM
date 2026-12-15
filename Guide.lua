@@ -148,7 +148,7 @@ end
 local function describe(row,i,draft)
     local s=app.stations[i]
     local x=row:GetCenter()
-    GameTooltip:SetOwner(row,x and x>UIParent:GetWidth()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(row,x and x*row:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     GameTooltip:SetText(s.dial.."   "..s.name)
     local count=s.band=="FM" and songCount(#s.tracks) or #s.tracks..(#s.tracks==1 and " episode" or " episodes")
     GameTooltip:AddLine(s.genre.."   •   "..count.."   •   "..durationText(libraryTime(s)),.82,.76,.62)
@@ -190,9 +190,7 @@ local function describe(row,i,draft)
     elseif track then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
-        local queued=app.sync and app.db.station==i and not current
-        programLine(queued and (app.sync.live and "Joining live" or "Shared start") or current and "Up next" or "Tune in for",track,version)
-        if app.sync then GameTooltip:AddLine("Click to tune locally",1,.82,0) end
+        programLine(current and "Up next" or "Tune in for",track,version)
     else
         GameTooltip:AddLine("Off air",.82,.76,.62)
     end
@@ -231,20 +229,16 @@ function app.createGuide(parent)
     settings:SetText("Settings")
     local queueButton=CreateFrame("Button",nil,guide,"UIPanelButtonTemplate")
     queueButton:SetSize(108,21)
-    queueButton:SetPoint("TOP",3,-12)
+    queueButton:SetPoint("TOP",0,-12)
     queueButton:SetText("Mix queue")
     queueButton:Hide()
-    local liveButton=CreateFrame("Button",nil,guide,"UIPanelButtonTemplate")
-    liveButton:SetSize(44,21)
-    liveButton:SetPoint("TOPLEFT",95,-12)
-    liveButton:SetText("Live")
     local find=CreateFrame("Button",nil,guide,"UIPanelButtonTemplate")
     find:SetSize(48,21)
-    find:SetPoint("TOPLEFT",142,-12)
+    find:SetPoint("TOPLEFT",95,-12)
     find:SetText("Find")
     local mixButton=CreateFrame("Button",nil,guide,"UIPanelButtonTemplate")
     mixButton:SetSize(45,21)
-    mixButton:SetPoint("TOPRIGHT",-138,-12)
+    mixButton:SetPoint("TOPRIGHT",-37,-12)
     mixButton:SetText("Mix")
     local draft
     mixButton:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -261,51 +255,10 @@ function app.createGuide(parent)
         GameTooltip:AddLine(app.mix and "Click to stay on this station." or "Shuffle "..count.." music stations. Each song plays once per round.",1,.82,0,true)
         GameTooltip:AddLine("Music per round • "..mixTime(ids),1,.96,.88)
         GameTooltip:AddLine("Right-click to choose stations.",1,.96,.88)
-        if app.sync then GameTooltip:AddLine("Starting a mix leaves shared playback.",1,.75,.48) end
         GameTooltip:Show()
     end)
     mixButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
     mixButton:SetScript("OnHide",function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
-    local sync=CreateFrame("Button",nil,guide,"UIPanelButtonTemplate")
-    sync:SetSize(98,21)
-    sync:SetPoint("TOPRIGHT",-37,-12)
-    sync:SetText("Shared start")
-    sync:RegisterForClicks("LeftButtonUp","RightButtonUp")
-    local function describeSync(self)
-        app.BazShared.TooltipOwner(GameTooltip,self)
-        GameTooltip:SetText("Shared start (experimental) • "..app.stations[app.db.station].name)
-        GameTooltip:AddLine("Left-click to start at track one next server minute. Friends must choose the same preset and minute.",1,.96,.88,true)
-        local nextItem,delay,entry=app.livePreview(app.db.station)
-        if nextItem then
-            local seconds=math.ceil(delay)
-            GameTooltip:AddLine(entry.offset and string.format("Right-click to tune in at %d:%02d.",math.floor(entry.offset/60),entry.offset%60)
-                or "Right-click to join the live schedule at the next program.",1,.82,0,true)
-            GameTooltip:AddLine(string.format("In %d:%02d • %s",math.floor(seconds/60),seconds%60,nextItem.title),1,.96,.88,true)
-        end
-        GameTooltip:AddLine("Playback stops while you wait.",1,.75,.48,true)
-        GameTooltip:AddLine("Uses the station mix and breaks. Select any preset to leave.",1,.82,0,true)
-        GameTooltip:Show()
-    end
-    local lastSecond
-    local function clearSync()
-        sync:SetScript("OnUpdate",nil)
-        GameTooltip:Hide()
-    end
-    sync:SetScript("OnEnter",function(self)
-        describeSync(self)
-        lastSecond=GetServerTime and GetServerTime()
-        self:SetScript("OnUpdate",function(button)
-            local now=GetServerTime and GetServerTime()
-            if now~=lastSecond then lastSecond=now describeSync(button) end
-        end)
-    end)
-    sync:SetScript("OnLeave",clearSync)
-    sync:SetScript("OnHide",function() if sync:GetScript("OnUpdate") then clearSync() end end)
-    sync:SetScript("OnClick",function(_,button)
-        clearSync()
-        local ok,reason=app.syncStart(app.db.station,button=="RightButton")
-        if ok then guide:Hide() else print("WoW FM • "..reason) end
-    end)
     local close=CreateFrame("Button",nil,guide,"UIPanelCloseButton")
     close:SetPoint("TOPRIGHT",-6,-6)
     close:SetScript("OnClick",function() guide:Hide() end)
@@ -313,60 +266,6 @@ function app.createGuide(parent)
     local library=CreateFrame("Frame",nil,guide)
     library:SetAllPoints()
     local entries,station,page={},nil,1
-    local live,stamp=false,nil
-    local starts={}
-    local function describeLive(row,i)
-        local s=app.stations[i]
-        local x=row:GetCenter()
-        GameTooltip:SetOwner(row,x and x>UIParent:GetWidth()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-        GameTooltip:SetText(s.dial.."   "..s.name)
-        local slot=starts[i]
-        if slot then
-            programLine(slot.label,slot.item,slot.item)
-            if app.sync and app.sync.live and app.db.station==i then
-                GameTooltip:AddLine("Already tuned to this schedule.",1,.82,0)
-            else
-                GameTooltip:AddLine(slot.offset and string.format("Join in progress at %d:%02d. Click to tune in.",math.floor(slot.offset/60),slot.offset%60)
-                    or "Click to join. Playback stops until this program starts.",1,.75,.48,true)
-            end
-        else
-            GameTooltip:AddLine(#s.tracks==0 and "Off air" or "Server clock unavailable.",1,.75,.48)
-        end
-        GameTooltip:Show()
-    end
-    local function updateLive()
-        local now=(GetServerTime and GetServerTime()) or false
-        if now==stamp then return end
-        stamp=now
-        local earliest=math.huge
-        for i,row in ipairs(rows) do
-            local item,delay,entry
-            if type(now)=="number" and now>0 then item,delay,entry=app.livePreview(i,now) end
-            starts[i]=nil
-            row.genre:SetJustifyH("RIGHT")
-            if item then
-                local seconds=math.ceil(delay)
-                local label=string.format("In %d:%02d",math.floor(seconds/60),seconds%60)
-                starts[i]={item=item,label=label,offset=entry.offset,at=now*1000+math.floor(delay*1000+.5)}
-                earliest=math.min(earliest,starts[i].at)
-                row.genre:SetText(label)
-                row.program:SetText(item.episode or item.title)
-            else
-                row.genre:SetText("")
-                row.program:SetText(#app.stations[i].tracks==0 and "Off air" or "Clock unavailable")
-            end
-        end
-        for i,row in ipairs(rows) do
-            if starts[i] and starts[i].at==earliest then
-                row:LockHighlight()
-                row.program:SetTextColor(1,.82,0)
-            else
-                row:UnlockHighlight()
-                row.program:SetTextColor(.90,.80,.64)
-            end
-            if hovered==i then describeLive(row,i) end
-        end
-    end
     local clips,returnPage=false,1
     local queueView,storiesView={},{}
     local recentView,history,savedView={},{},false
@@ -462,7 +361,7 @@ function app.createGuide(parent)
     all:SetSize(58,21)
     all:SetPoint("TOPLEFT",95,-12)
     all:Hide()
-    local function changeView(id,number,schedule,showClips,selection)
+    local function changeView(id,number,showClips,selection)
         draft=selection
         GameTooltip:Hide()
         pressed=nil
@@ -470,19 +369,15 @@ function app.createGuide(parent)
         station,page=id,number or 1
         clips=showClips or false
         library:SetShown(id~=nil)
-        live,stamp=schedule or false,nil
-        guide:SetScript("OnUpdate",live and updateLive or nil)
-        sync:SetShown(not id and not live and not draft)
-        liveButton:SetShown(not id and not live and not draft)
-        find:SetShown(not id and not live and not draft)
+        find:SetShown(not id and not draft)
         if id~=recentView or not filter then search:ClearFocus() search:Hide() end
-        mixButton:SetShown(not id and not live and not draft)
+        mixButton:SetShown(not id and not draft)
         playMix:SetShown(draft~=nil)
         all:SetShown(draft~=nil)
         header:ClearAllPoints()
-        header:SetPoint("TOP",draft and 8 or id and 10 or live and 0 or 3,-15)
-        header:SetWidth(id and 190 or live and 202 or draft and 162 or 108)
-        settings:SetText((id or live or draft) and "Back" or "Settings")
+        header:SetPoint("TOP",draft and 8 or id and 10 or 0,-15)
+        header:SetWidth(id and 190 or draft and 162 or 108)
+        settings:SetText((id or draft) and "Back" or "Settings")
         for _,row in ipairs(rows) do
             row.check:Hide()
             row:SetShown(not id)
@@ -491,7 +386,7 @@ function app.createGuide(parent)
     end
     function guide.EditMix()
         guide:Show()
-        changeView(nil,nil,nil,nil,app.savedMix())
+        changeView(nil,nil,nil,app.savedMix())
     end
     all:SetScript("OnClick",function()
         local _,n,_,total=app.mixSelection(draft)
@@ -501,11 +396,6 @@ function app.createGuide(parent)
     playMix:SetScript("OnClick",function()
         if draft and app.startMix(draft) then guide:Hide() end
     end)
-    function guide.ShowLive()
-        guide:Show()
-        changeView(nil,nil,true)
-    end
-    liveButton:SetScript("OnClick",guide.ShowLive)
     function guide.ShowQueue()
         if not app.mix then return end
         guide:Show()
@@ -591,7 +481,7 @@ function app.createGuide(parent)
             if target and target.title==track.title then start=math.ceil(n/8) break end
         end
         guide:Show()
-        changeView(id,start,nil,showClips)
+        changeView(id,start,showClips)
     end
     settings:SetScript("OnClick",function()
         if station==storiesView and related then
@@ -601,18 +491,18 @@ function app.createGuide(parent)
             else
                 local source=related
                 related=nil
-                changeView(source.station,source.origin,nil,source.clips)
+                changeView(source.station,source.origin,source.clips)
             end
         elseif station==storiesView and fromShows then changeView(fromShows.station,fromShows.page)
         elseif station==storiesView and reel then guide.ShowStories(nil,reel,catalog)
-        elseif station or live or draft then changeView(nil) else guide:Hide() app.openSettings() end
+        elseif station or draft then changeView(nil) else guide:Hide() app.openSettings() end
     end)
     local function pager(delta,x)
         local button=CreateFrame("Button",nil,library,"UIPanelButtonTemplate")
         button:SetSize(48,21)
         button:SetPoint("TOPRIGHT",x,-12)
         button:SetText(delta<0 and "Prev" or "Next")
-        button:SetScript("OnClick",function() changeView(station,page+delta,nil,clips) end)
+        button:SetScript("OnClick",function() changeView(station,page+delta,clips) end)
         return button
     end
     local prev,nextPage=pager(-1,-88),pager(1,-37)
@@ -698,7 +588,7 @@ function app.createGuide(parent)
         row.time=text(row,"GameFontNormalSmall",190,-8,"")
         local function describeItem()
             local x=row:GetCenter()
-            GameTooltip:SetOwner(row,x and x>UIParent:GetWidth()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+            GameTooltip:SetOwner(row,x and x*row:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
             GameTooltip:SetText(row.item.title)
             local performer=row.item.artist
             if performer then GameTooltip:AddLine(performer,.95,.82,.56,true) end
@@ -732,7 +622,7 @@ function app.createGuide(parent)
                     end
                     GameTooltip:AddLine(series and "Click to play the rest of this series." or "Click to play from here and stop at the end of the story.",1,.82,0,true)
                 end
-                if app.mix or app.sync then GameTooltip:AddLine("Leaves Mix or shared playback.",1,.75,.48) end
+                if app.mix then GameTooltip:AddLine("Leaves Mix.",1,.75,.48) end
                 GameTooltip:Show()
                 return
             end
@@ -767,7 +657,7 @@ function app.createGuide(parent)
                     GameTooltip:AddLine(app.stories[link.number].title.." • Chapter "..link.chapter,.82,.76,.62,true)
                 end
             end
-            GameTooltip:AddLine(app.sync and "Play from the start and leave shared playback" or app.mix and "Play from the start and leave FM Mix" or app.story and "Play locally and leave this chapter list" or "Play from the start",1,.82,0,true)
+            GameTooltip:AddLine(app.mix and "Play from the start and leave FM Mix" or app.story and "Play locally and leave this chapter list" or "Play from the start",1,.82,0,true)
             favoriteHint()
             GameTooltip:Show()
         end
@@ -984,7 +874,7 @@ function app.createGuide(parent)
         row.program:SetWidth(169)
         row:SetScript("OnEnter",function()
             hovered=i
-            if live then describeLive(row,i) else describe(row,i,draft) end
+            describe(row,i,draft)
         end)
         row:SetScript("OnLeave",function() hovered=nil GameTooltip:Hide() end)
         row:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -996,13 +886,6 @@ function app.createGuide(parent)
                 end
                 return
             end
-            if live then
-                if button=="RightButton" or not starts[i] then return end
-                if app.sync and app.sync.live and app.db.station==i then guide:Hide() return end
-                local ok,reason=app.syncStart(i,true,starts[i].at)
-                if ok then guide:Hide() else updateLive() print("WoW FM • "..reason) end
-                return
-            end
             if button=="RightButton" then guide.Browse(i) return end
             app.tune(i,true)
             guide:Hide()
@@ -1012,7 +895,9 @@ function app.createGuide(parent)
         -- Placed against whichever radio it is attached to now.
         local parent=guide:GetParent() or parent
         local x,y=parent:GetCenter()
-        local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+        -- The screen measured in the radio's own (scaled) units.
+        local k=UIParent:GetEffectiveScale()/parent:GetEffectiveScale()
+        local w,h=UIParent:GetWidth()*k,UIParent:GetHeight()*k
         local dx,dy=parent:GetWidth()/2,parent:GetHeight()/2
         x,y=x or w/2,y or h/2
         local below,above=y-dy,h-y-dy
@@ -1042,6 +927,7 @@ function app.createGuide(parent)
         elseif side then guide:SetPoint("LEFT",parent,"RIGHT",gap,0)
         else guide:SetPoint("CENTER",parent,"CENTER") end
     end
+    guide.Place=place
     guide:RegisterEvent("UI_SCALE_CHANGED")
     guide:RegisterEvent("DISPLAY_SIZE_CHANGED")
     guide:SetScript("OnEvent",function()
@@ -1052,11 +938,10 @@ function app.createGuide(parent)
         if not guide:IsShown() then return end
         if station==queueView and not app.mix then changeView(nil) return end
         stories:SetShown(station==4)
-        local offerQueue=app.mix~=nil and not station and not live and not draft
+        local offerQueue=app.mix~=nil and not station and not draft
         queueButton:SetShown(offerQueue)
         header:SetShown(not offerQueue)
         if station then showPage() return end
-        if live then header:SetText("Live Schedule") updateLive() return end
         if draft then
             local ids,count,_,total=app.mixSelection(draft)
             local label,clock=mixTime(ids)
@@ -1066,7 +951,6 @@ function app.createGuide(parent)
             all:SetText(count==total and "None" or "All")
             for i,row in ipairs(rows) do
                 local s=app.stations[i]
-                row.genre:SetJustifyH("LEFT")
                 row.genre:SetText(s.genre)
                 row.check:SetShown(ids[i]==true)
                 if ids[i] then row:LockHighlight() else row:UnlockHighlight() end
@@ -1085,7 +969,6 @@ function app.createGuide(parent)
         header:SetText("Stations")
         if app.mix then mixButton:LockHighlight() else mixButton:UnlockHighlight() end
         for i,row in ipairs(rows) do
-            row.genre:SetJustifyH("LEFT")
             row.genre:SetText(app.stations[i].genre)
             local selected=app.db.station==i
             local current=selected and app.track

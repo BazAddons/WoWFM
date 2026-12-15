@@ -119,6 +119,13 @@ function app.installSettings()
         get=function() return app.launcher:GetMode() end,
         set=function(_,value) app.launcher:SetMode(value) end}
     toggle("display","hideNowPlaying","Show now playing when the receiver is hidden",true)
+    entries[#entries+1] = {
+        section="display", key="scale", label="Size", order=#entries+2, type="slider",
+        min=.5, max=1.5, step=.05, format="percent", live=true,
+        desc="Scales the radio, the station guide and the now playing notice together.",
+        get=function() return app.scale() end,
+        set=function(_,value) app.setScale(value) end,
+    }
     toggle("display","locked","Lock radio position")
     toggle("display","hideProgress","Show track progress",true)
     toggle("display","timeLeft","Show time remaining instead of elapsed")
@@ -143,7 +150,7 @@ function app.installSettings()
         host:AddToSettings(key,label,addon,index)
     end
     tab("play","Playback",1,"DJ changes begin with the next song. Talk shows always include their hosts.")
-    tab("display","Receiver",2,"Both radio sizes share a position. Right-click the minimap button to return here.")
+    tab("display","Receiver",2,"Both radio sizes share a position. Left-click the minimap button to return here.")
     -- The manual. {setting:key} prints a setting's label from the spec
     -- above, so the two can't drift apart.
     host:RegisterUserGuide(addon,{
@@ -270,19 +277,8 @@ function app.installSettings()
                 }},
                 {type="note",style="info",text="Recently played keeps the last 16 programs until you reload. Save from Recently played to keep the exact DJ version you heard."},
             }},
-            {title="Shared start (experimental)",blocks={
-                {type="paragraph",text="Start a station at the same moment as your friends, so you all hear the same thing."},
-                {type="list",items={
-                    "Everyone needs the same version of WoW FM.",
-                    "In the same minute, everyone types **/wowfm sync 4** (or another preset).",
-                    "The radio waits for the next server minute. Then everyone starts at track one, with the same mix and breaks.",
-                }},
-                {type="h3",text="Joining one already running"},
-                {type="paragraph",text="Click **Live** in the guide, or type **/wowfm liveguide**, to compare upcoming starts. Click a row to join. For Trade Chat AM you can also type **/wowfm live 4**. The sound stops until the next full program begins."},
-                {type="note",style="warning",text="Skipping is off during a shared start, and breaks always come every three programs. Pick any preset to go back to your own rotation, or use power to cancel."},
-            }},
             {title="Settings",blocks={
-                {type="paragraph",text="Type **/wowfm settings** or right-click the minimap button. There are two tabs."},
+                {type="paragraph",text="Type **/wowfm settings** or left-click the minimap button. There are two tabs."},
                 {type="h3",text="Playback"},
                 {type="table",columns={"Setting","What it does"},rows={
                     {"{setting:dj}","How often a DJ introduces songs. Changes start with the next song. Talk shows always have their hosts."},
@@ -329,7 +325,6 @@ function app.installSettings()
                     {"/wowfm back","Replays the previous song."},
                     {"/wowfm sleep [minutes | end | off]","The sleep timer. Alone, it says what's set."},
                     {"/wowfm dj [auto | always | off]","Sets DJ introductions."},
-                    {"/wowfm sync / live / liveguide","Shared start."},
                     {"/wowfm click","Turns the tuning sound on or off."},
                     {"/wowfm map","Shows or hides the minimap button."},
                     {"/wowfm reset","Moves the radio back to the middle of the screen."},

@@ -31,10 +31,6 @@ local function coming(id)
     if app.mix then nextItem=app.mixNext() else nextItem=app.preview(id) end
     return nextItem and short(nextItem) or "Standby"
 end
-local function clock(sec)
-    sec=math.max(0,math.floor(sec))
-    return string.format("%d:%02d",math.floor(sec/60),sec%60)
-end
 -- The studio drawer: hangs under the compact bar and slides down from
 -- behind it. The bar shows the station, frequency, title, progress and
 -- power; the drawer adds the host, the artist, the level meter, the dial,
@@ -286,11 +282,11 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         if not app.track or app.db.hideProgress then return end
         pulse(dt)
     end)
-    function face.UpdateClock(wait)
+    function face.UpdateClock()
         local item=app.track
         local offset=item and item.intro or 0
         local intro=item and app.elapsed()<offset
-        now:SetText(wait and "STARTS IN  "..clock(wait) or not item and "STATION" or
+        now:SetText(not item and "STATION" or
             intro and "DJ INTRODUCTION" or item.isBreak and "STATION BREAK" or "NOW PLAYING")
     end
     function face.Refresh(id,state,text)
