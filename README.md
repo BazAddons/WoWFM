@@ -16,7 +16,7 @@ Choose heading and text fonts independently in Receiver settings. Registered Sha
 
 ## Audio
 
-Original WoW FM code is licensed under MIT. Original programming produced with Suno for songs and ElevenLabs for spoken performances. The license in Libs applies to BazSettings. Audio and artwork are separate assets.
+Original WoW FM code is licensed under MIT. Original programming produced with Suno for songs and ElevenLabs for spoken performances. Audio and artwork are separate assets.
 
 ## Keeping production and the receiver in sync
 
