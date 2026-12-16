@@ -70,6 +70,9 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=22})
         frame:SetBackdropBorderColor(1,.78,.51)
     end
+    local frameParts={}
+    for _,r in ipairs({face:GetRegions()}) do frameParts[r]=true end
+    for _,c in ipairs({face:GetChildren()}) do frameParts[c]=true end
     local function caption(x,y,w,size,gold,right)
         local t=label(face,x+w/2,y,w,size)
         t:SetJustifyH(right and "RIGHT" or "LEFT")
@@ -203,19 +206,20 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         key:SetText(tostring(i))
         keys[i]=key
     end
-    local screen=button(face,(L+R)/2,116,CW,180,"Station guide",guide)
+    -- The Stations tab is the way to the guide, so a plain click on the
+    -- screen does nothing; the modifier clicks and right-click still work.
+    local screen=button(face,(L+R)/2,116,CW,180,nil,function() end)
     if screen.glow then screen.glow:Hide() end
-    controls(screen,"Station guide",guide)
+    controls(screen,nil,nil)
     screen:RegisterForDrag("LeftButton")
     for _,event in ipairs({"OnDragStart","OnDragStop"}) do
         screen:SetScript(event,function() bar:GetScript(event)(bar) end)
     end
-    local more=button(face,(L+R)/2,236,CW,40,"Station guide",guide)
+    local more=button(face,(L+R)/2,236,CW,40,nil,function() end)
     if more.glow then more.glow:Hide() end
     more:SetScript("OnEnter",function()
         app.BazShared.TooltipOwner(GameTooltip,more)
         GameTooltip:SetText(coming(app.db.station))
-        GameTooltip:AddLine("Click for the station guide",1,.82,0)
         GameTooltip:Show()
     end)
     -- Tooltips open beside the drawer, not over it.
@@ -333,10 +337,12 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     -- drawer gets no updates of its own.
     local height,from,target,started=1,1,1,nil
     local driver=CreateFrame("Frame")
+    local moved -- set below: shows the tabs once the drawer is fully open
     local function apply(h)
         height=h
         drawer:SetHeight(math.max(1,h))
         drawer:SetShown(h>1)
+        if moved then moved() end
     end
     driver:Hide()
     driver:SetScript("OnUpdate",function(self)
@@ -362,5 +368,86 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     end
     function face.IsOpen() return target>1 end
     face.drawer=drawer
+
+    -- Two tabs under the drawer, the way the game's own windows have them:
+    -- Now Playing (everything above) and Stations (the station guide,
+    -- moved inside the drawer). The tabs hang below the drawer, so they
+    -- belong to the bar: the drawer clips whatever pokes out of it.
+    local nowPage=CreateFrame("Frame",nil,face)
+    nowPage:SetAllPoints()
+    for _,r in ipairs({face:GetRegions()}) do
+        if not frameParts[r] then r:SetParent(nowPage) end
+    end
+    for _,c in ipairs({face:GetChildren()}) do
+        if not frameParts[c] and c~=nowPage then c:SetParent(nowPage) end
+    end
+    -- The frame's art ends 11 sheet rows (8 points here) above the drawer's
+    -- bottom; the game's tabs then reach 2 more up under the edge.
+    local TAB_TUCK=10
+    local tabHolder=CreateFrame("Frame",nil,bar)
+    tabHolder:SetSize(1,1)
+    tabHolder:SetPoint("TOPLEFT",drawer,"BOTTOMLEFT")
+    tabHolder:Hide()
+    local guideFrame,embedded
+    local tabs={}
+    local function select(stations)
+        nowPage:SetShown(not stations)
+        if guideFrame then
+            if stations and not guideFrame:IsShown() then guideFrame:Show()
+            elseif not stations and guideFrame:IsShown() then guideFrame:Hide() end
+        end
+        for n,tab in ipairs(tabs) do
+            if (n==2)==(stations==true) then PanelTemplates_SelectTab(tab) else PanelTemplates_DeselectTab(tab) end
+        end
+    end
+    for n,name in ipairs({"Now Playing","Stations"}) do
+        local tab=CreateFrame("Button","WoWFMDrawerTab"..n,tabHolder,"PanelTabButtonTemplate")
+        tab:SetText(name)
+        PanelTemplates_TabResize(tab,0)
+        if n==1 then tab:SetPoint("TOPLEFT",tabHolder,"TOPLEFT",24,TAB_TUCK)
+        else tab:SetPoint("LEFT",tabs[n-1],"RIGHT",3,0) end
+        tab:SetScript("OnClick",function()
+            if SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
+            select(n==2)
+        end)
+        tabs[n]=tab
+    end
+    -- The tabs show once the drawer is all the way open.
+    local function showTabs()
+        local shown=embedded and drawer:IsShown() and height>=H-.5
+        if shown then
+            -- Below the drawer, so its bottom edge is drawn over their tops.
+            local level=math.max(0,drawer:GetFrameLevel()-1)
+            tabHolder:SetFrameStrata(drawer:GetFrameStrata())
+            tabHolder:SetFrameLevel(level)
+            for _,tab in ipairs(tabs) do tab:SetFrameLevel(level) end
+        end
+        tabHolder:SetShown(shown)
+    end
+    -- After every step of the slide, once the drawer's shown state is
+    -- settled too, and whenever the bar (and so the drawer) shows or hides.
+    moved=showTabs
+    drawer:HookScript("OnShow",showTabs)
+    drawer:HookScript("OnHide",showTabs)
+    function face.AttachGuide(g)
+        guideFrame=g
+        g:HookScript("OnShow",function() if embedded then select(true) end end)
+        g:HookScript("OnHide",function() if embedded then select(false) end end)
+    end
+    -- In the studio look the guide is the Stations tab; in the classic
+    -- looks it is its own window again.
+    function face.EmbedGuide(on)
+        if embedded==on or not guideFrame then return end
+        embedded=on
+        if on then
+            guideFrame.Embed(face,{x=L-14,y=24,w=CW+28,h=H-24-22,step=44})
+        else
+            guideFrame.Embed(nil)
+            nowPage:Show()
+        end
+        select(on and guideFrame:IsShown())
+        showTabs()
+    end
+    select(false)
     return face
 end

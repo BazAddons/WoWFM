@@ -212,11 +212,15 @@ function app.createGuide(parent)
         tile=true,tileSize=32,edgeSize=24,
         insets={left=6,right=6,top=6,bottom=6},
     }
-    if not app.copper(guide,false) then
+    local copperParts=app.copper(guide,false)
+    if not copperParts then
         backdrop.edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border"
     end
     guide:SetBackdrop(backdrop)
     if backdrop.edgeFile then guide:SetBackdropBorderColor(1,.81,.52) end
+    -- Inside the drawer (the studio look) the guide is the Stations tab:
+    -- no frame, no close button, one column. Set by guide.Embed.
+    local embedded,embedBox
     local header=guide:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     app.registerFont(header,nil,true)
     header:SetPoint("TOP",0,-15)
@@ -495,7 +499,9 @@ function app.createGuide(parent)
             end
         elseif station==storiesView and fromShows then changeView(fromShows.station,fromShows.page)
         elseif station==storiesView and reel then guide.ShowStories(nil,reel,catalog)
-        elseif station or draft then changeView(nil) else guide:Hide() app.openSettings() end
+        elseif station or draft then changeView(nil)
+        elseif embedded then app.openSettings()
+        else guide:Hide() app.openSettings() end
     end)
     local function pager(delta,x)
         local button=CreateFrame("Button",nil,library,"UIPanelButtonTemplate")
@@ -575,6 +581,7 @@ function app.createGuide(parent)
         bg:SetAllPoints()
         bg:SetColorTexture(.34,.22,.12,i%2==1 and .35 or .15)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+        row:GetHighlightTexture():SetAlpha(.45)
         row.number=text(row,"GameFontNormalSmall",6,0,"")
         row.saved=row:CreateTexture(nil,"OVERLAY")
         row.saved:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
@@ -762,7 +769,7 @@ function app.createGuide(parent)
         header:SetText(name..(pages>1 and ("  "..page.."/"..pages) or ""))
         if recent and filter then
             search:Show()
-            swap:SetText(modes[filter])
+            swap:SetText(modes[filter]=="All" and "All types" or modes[filter])
             header:SetPoint("TOP",80,-15)
             header:SetWidth(53)
             header:SetText(#list==0 and "0" or page.."/"..pages)
@@ -854,6 +861,7 @@ function app.createGuide(parent)
         bg:SetAllPoints()
         bg:SetColorTexture(.34,.22,.12,i%2==1 and .35 or .15)
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+        row:GetHighlightTexture():SetAlpha(.45)
         text(row,"GameFontNormalSmall",4,0,tostring(i))
         local holder=CreateFrame("Frame",nil,row)
         holder:SetPoint("LEFT",19,0)
@@ -867,7 +875,8 @@ function app.createGuide(parent)
         row.check:Hide()
         row.station=text(row,"GameFontHighlight",57,16,s.name)
         row.station:SetWidth(169)
-        text(row,"GameFontNormalSmall",57,0,s.dial):SetWidth(60)
+        row.dial=text(row,"GameFontNormalSmall",57,0,s.dial)
+        row.dial:SetWidth(60)
         row.genre=text(row,"GameFontHighlightSmall",119,0,s.genre)
         row.genre:SetWidth(107)
         row.program=text(row,"GameFontHighlightSmall",57,-16,"")
@@ -891,7 +900,55 @@ function app.createGuide(parent)
             guide:Hide()
         end)
     end
+    -- Each row's text, placed for one wide column or for two narrow ones.
+    local function arrange(row,entry,wide,width,offset)
+        local function at(t,x,y,w,right)
+            t:ClearAllPoints()
+            if right then t:SetPoint("RIGHT",row,"RIGHT",x,y) else t:SetPoint("LEFT",row,"LEFT",x,y) end
+            t:SetJustifyH(right and "RIGHT" or "LEFT")
+            if w then t:SetWidth(w) end
+        end
+        row:SetWidth(width)
+        entry:SetWidth(width)
+        if wide then
+            -- Name and frequency on top; genre and what's playing below.
+            at(row.station,57,9,width-57-74)
+            at(row.dial,-8,9,64,true)
+            at(row.genre,57,-9,108)
+            at(row.program,171,-9,width-171-8)
+            entry.title:SetWidth(width-37)
+            entry.detail:SetWidth(width-37-56)
+            at(entry.time,-10,-8,nil,true)
+        else
+            at(row.station,57,offset,169)
+            at(row.dial,57,0,60)
+            at(row.genre,119,0,107)
+            at(row.program,57,-offset,169)
+            entry.title:SetWidth(194)
+            entry.detail:SetWidth(156)
+            entry.time:ClearAllPoints()
+            entry.time:SetPoint("LEFT",entry,"LEFT",190,-8)
+            entry.time:SetJustifyH("LEFT")
+        end
+    end
     local function place()
+        if embedded then
+            local box=embedBox
+            guide:ClearAllPoints()
+            guide:SetPoint("TOPLEFT",embedded,"TOPLEFT",box.x,-box.y)
+            guide:SetSize(box.w,box.h)
+            local step=box.step
+            for i,row in ipairs(rows) do
+                local entry=entries[i]
+                for _,r in ipairs({row,entry}) do
+                    r:SetHeight(step-2)
+                    r:ClearAllPoints()
+                    r:SetPoint("TOPLEFT",14,-40-(i-1)*step)
+                end
+                arrange(row,entry,true,box.w-28)
+            end
+            return
+        end
         -- Placed against whichever radio it is attached to now.
         local parent=guide:GetParent() or parent
         local x,y=parent:GetCenter()
@@ -915,10 +972,7 @@ function app.createGuide(parent)
             row:SetHeight(step-2)
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT",14+math.floor((i-1)/4)*234,-40-((i-1)%4)*step)
-            row.station:ClearAllPoints()
-            row.station:SetPoint("LEFT",row,"LEFT",57,offset)
-            row.program:ClearAllPoints()
-            row.program:SetPoint("LEFT",row,"LEFT",57,-offset)
+            arrange(row,entry,false,230,offset)
         end
         guide:ClearAllPoints()
         if below>=height+gap then guide:SetPoint("TOP",parent,"BOTTOM",0,-gap)
@@ -928,6 +982,32 @@ function app.createGuide(parent)
         else guide:SetPoint("CENTER",parent,"CENTER") end
     end
     guide.Place=place
+    -- host: the drawer's face, to become its Stations tab, with box
+    -- {x, y, w, h, step} giving where it sits and the row pitch; nil to be
+    -- a window of its own again.
+    function guide.Embed(host,box)
+        embedded,embedBox=host,box
+        if host then
+            guide:SetParent(host)
+            guide:SetFrameLevel(host:GetFrameLevel()+20)
+            if guide.ClearBackdrop then guide:ClearBackdrop() else guide:SetBackdrop(nil) end
+        else
+            guide:SetBackdrop(backdrop)
+            if backdrop.edgeFile then guide:SetBackdropBorderColor(1,.81,.52) end
+        end
+        for _,part in ipairs(copperParts or {}) do part:SetShown(not host) end
+        close:SetShown(not host)
+        guide:SetClampedToScreen(not host)
+        -- Without the close button the right-hand buttons move to the edge.
+        local right=host and -14 or -37
+        for _,b in ipairs({mixButton,playMix,nextPage}) do
+            b:ClearAllPoints()
+            b:SetPoint("TOPRIGHT",right,-12)
+        end
+        prev:ClearAllPoints()
+        prev:SetPoint("TOPRIGHT",right-51,-12)
+        if guide:IsShown() then place() guide.Refresh() end
+    end
     guide:RegisterEvent("UI_SCALE_CHANGED")
     guide:RegisterEvent("DISPLAY_SIZE_CHANGED")
     guide:SetScript("OnEvent",function()
@@ -989,6 +1069,59 @@ function app.createGuide(parent)
             end
             if hovered==i then describe(row,i) end
         end
+    end
+    -- The strip of buttons along the top: the left-hand ones flow from the
+    -- left edge and the right-hand ones from the right, each sized to its
+    -- label, and the title (or the page count) takes the space between, so
+    -- nothing overlaps at any width.
+    local GAP,TOP=6,-12
+    local leftSide={settings,find,all,swap,stories,search}
+    local rightSide={mixButton,playMix,nextPage,prev}
+    local function visible(b) return b:IsShown() and b:GetParent():IsShown() end
+    local function fitLabel(b)
+        local label=b.GetFontString and b:GetFontString()
+        if label and b~=search then b:SetWidth(math.max(54,math.ceil(label:GetStringWidth())+26)) end
+    end
+    local function strip()
+        local r=embedded and 14 or 37
+        for _,b in ipairs(rightSide) do
+            if visible(b) then
+                fitLabel(b)
+                b:ClearAllPoints()
+                b:SetPoint("TOPRIGHT",guide,"TOPRIGHT",-r,TOP)
+                r=r+b:GetWidth()+GAP
+            end
+        end
+        local x=14
+        for _,b in ipairs(leftSide) do
+            if visible(b) then
+                fitLabel(b)
+                -- The search box's frame art reaches a few points past its
+                -- edges; it takes the room left, keeping some for the count.
+                local pad=b==search and 6 or 0
+                if b==search then
+                    b:SetWidth(math.max(90,math.min(190,guide:GetWidth()-r-x-pad*2-56)))
+                end
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT",guide,"TOPLEFT",x+pad,TOP-(b==search and 1 or 0))
+                x=x+b:GetWidth()+GAP+pad*2
+            end
+        end
+        -- The middle: the title, or the Mix queue button in its place.
+        header:ClearAllPoints()
+        header:SetPoint("TOPLEFT",guide,"TOPLEFT",x,TOP-3)
+        header:SetPoint("TOPRIGHT",guide,"TOPRIGHT",-r,TOP-3)
+        header:SetJustifyH("CENTER")
+        if visible(queueButton) then
+            fitLabel(queueButton)
+            queueButton:ClearAllPoints()
+            queueButton:SetPoint("TOP",guide,"TOPLEFT",(x+guide:GetWidth()-r)/2,TOP)
+        end
+    end
+    local refreshContent=guide.Refresh
+    function guide.Refresh()
+        refreshContent()
+        if guide:IsShown() then strip() end
     end
     guide:SetScript("OnShow",function() place() changeView(nil) end)
     guide:SetScript("OnHide",function()

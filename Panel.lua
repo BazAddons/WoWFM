@@ -175,6 +175,9 @@ local stack
 -- The guide opens beside whichever radio is on screen: in the studio look,
 -- the bar and drawer together.
 local function attachGuide(host)
+    -- In the studio look the guide lives in the drawer, as its Stations tab.
+    if studio then studio.EmbedGuide(host==stack) end
+    if host==stack then return end
     if guide and guide:GetParent()~=host then
         guide:SetParent(host)
         guide:SetFrameLevel(host:GetFrameLevel()+10)
@@ -276,6 +279,10 @@ local function volumeControl(studio)
     if studio then
         if app.hasAtlas("minimal_sliderbar_button-c60") then
             thumb:SetAtlas("minimal_sliderbar_button-c60")
+        elseif not app.isForever then
+            -- Retail lacks Camelot's slider; WoW FM carries a copy.
+            thumb:SetTexture(art.."Camelot\\Thumb.tga")
+            thumb:SetTexCoord(1/32,21/32,1/32,20/32)
         else
             thumb:SetTexture(art.."Thumb.tga")
             thumb:SetTexCoord(0,1,0,1)
@@ -770,13 +777,13 @@ local function displayControls(display, hint, action)
         elseif which == "RightButton" then app.nextTrack()
         elseif IsControlKeyDown() then favorites()
         elseif IsShiftKeyDown() then recent()
-        else action() end
+        elseif action then action() end
     end)
     display:SetScript("OnEnter",function(self)
         app.BazShared.TooltipOwner(GameTooltip,self)
         GameTooltip:SetText(app.track and app.track.title or stations[app.db.station].name)
         nextLines()
-        GameTooltip:AddLine("Left-click • "..(type(hint)=="function" and hint() or hint),1,.82,0)
+        if hint then GameTooltip:AddLine("Left-click • "..(type(hint)=="function" and hint() or hint),1,.82,0) end
         if app.followUp then
             GameTooltip:AddLine("Right-click • Next chapter",1,.82,0)
             GameTooltip:AddLine("Shift-right-click • Cancel follow",1,.82,0)
@@ -809,6 +816,7 @@ end
 displayControls(screen,"Station guide",toggleGuide)
 displayControls(expand,expandHint,expandAction)
 studio=app.createStudio(mini,label,fit,button,powerButton,volumeControl,displayControls,toggleGuide)
+studio.AttachGuide(guide)
 -- One size for every WoW FM window. The guide sits inside the radio and
 -- scales with it; the drawer and the now playing notice follow the setting.
 function app.scale()
