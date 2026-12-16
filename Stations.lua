@@ -118,4 +118,9 @@ app.artists={
     ["The Lady in White"]="The Milk Pail Five",["Right Town, Wrong Altitude"]="Nim Halfturn",
     ["Both Hands Free"]="Edric Latch",["Who's Leading Who"]="Mira Reedhoof",
     ["This Ain't a Parody"]="Tilly Two Spoons",
+    ["Everybody's Still Here"]="Hollis Brightwater",["Everybody Look Over There"]="Sable Quickfingers",
+    ["Disenchanted"]="Wren Dustshard",["See You in a Minute"]="Lucan Vale",
+    ["My Hearthstone Still Thinks We're Together"]="The Inn Crowd",["BOOMKIN"]="Lil Moonfire",
+    ["Sure, Ned"]="The Kazoo Brigade",["They Never Opened Mine"]="The Goldshire Pickers",
+    ["I'm Not Coming Home"]="Elara Brightsong",
 }

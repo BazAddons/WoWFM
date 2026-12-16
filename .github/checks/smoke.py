@@ -85,9 +85,22 @@ function checkTrim()
  assert(br and br.anchors.BOTTOMRIGHT[4]>0)
  -- The top edge stretches from one point of the frame to another.
  assert(top)
+ -- Retail has no Camelot sheets, so it draws the grey copies WoW FM ships.
+ -- Trim.lua reads the build once as it loads: load a Retail copy of it.
  local before=pieces
  version=120107
- assert(not app.copper(WoWFMPanel,false) and pieces==before)
+ local retail,used={},{}
+ local set=methods.SetTexture
+ methods.SetTexture=function(self,id) used[#used+1]=id return true end
+ assert(loadfile('WoWFM/Trim.lua'))('WoWFM',retail)
+ retail.copper(CreateFrame("Frame"),false)
+ retail.copperDivider(CreateFrame("Frame"),40)
+ methods.SetTexture=set
+ version=16001
+ assert(not retail.isForever and #used>0 and pieces==before)
+ for _,id in ipairs(used) do
+  assert(type(id)=='string' and id:find('WoWFM',1,true) and id:find('Camelot',1,true))
+ end
 end
 local function widget()
     return setmetatable({scripts={},clock=0}, {__index=function(_,k) return methods[k] or function() end end})
@@ -194,11 +207,19 @@ UIParent:SetSize(1280,720)
 centerX,centerY=640,360
 SOUNDKIT={IG_MAINMENU_OPTION_CHECKBOX_ON=856}
 function PlaySound(id) assert(id==856 or id==852) end
+-- Blizzard's tab helpers, for the studio drawer's Now Playing and Stations tabs.
+function PanelTemplates_TabResize(tab) end
+function PanelTemplates_SelectTab(tab) tab.selected=true end
+function PanelTemplates_DeselectTab(tab) tab.selected=false end
 function methods:GetBottom() return 300 end
 function methods:GetHeight() return self.height end
 guideRows,programRows,nav={},{},{}
+-- Frames know their parent, as in the game.
+function methods:GetParent() return rawget(self,"parentFrame") end
+function methods:SetParent(parent) self.parentFrame=parent end
 function CreateFrame(kind,name,parent,template)
  local f=widget()
+ f.parentFrame=parent
  if name=="WoWFMVolume" or name=="WoWFMStudioVolume" then
   if name=="WoWFMVolume" then volumeBar=parent end
   assert(kind=="Slider")
@@ -1146,11 +1167,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 102 songs • 6:27:23")
+ assert(GameTooltip.lines[2]=="Music per round • 111 songs • 7:09:31")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="102 songs • 6:27:23" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="111 songs • 7:09:31" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1165,21 +1186,21 @@ do
  guideRows[3].scripts.OnEnter()
  assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("15 songs • 51:24"))
+ assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("16 songs • 55:45"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
  assert(stationGuide:IsShown() and not app.mix and held==timer)
  guideRows[7].scripts.OnClick()
- assert(playMix.enabled and guideRows[7].program.text=="12 songs • 45:31")
- assert(guideRows[7].check:IsShown() and guideHeading.text=="27 songs • 1:36:55")
- assert(GameTooltip.lines[3]:find("27 songs • 1:36:55"))
+ assert(playMix.enabled and guideRows[7].program.text=="13 songs • 48:56")
+ assert(guideRows[7].check:IsShown() and guideHeading.text=="29 songs • 1:44:42")
+ assert(GameTooltip.lines[3]:find("29 songs • 1:44:42"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
  guideHeading.maxChars=14
  stationGuide.Refresh()
- assert(guideHeading.text=="2:36:55 music" and guideRows[7].program.text=="12 songs • 1:45:31")
+ assert(guideHeading.text=="2:44:42 music" and guideRows[7].program.text=="13 songs • 1:48:56")
  song.seconds=original
  guideHeading.maxChars=nil
  guideRows[3].scripts.OnLeave()
@@ -1213,7 +1234,7 @@ do
  cmd("mix")
  assert(held.canceled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
- assert(guideRows[1].program.text=="15 songs • 51:18" and not guideRows[1].check:IsShown())
+ assert(guideRows[1].program.text=="17 songs • 1:01:34" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
  playMix.scripts.OnClick()
  assert(not app.db.mixStations and app.mix.home==1)
@@ -1823,7 +1844,8 @@ do
   end
  end
  -- Blackrock's 10 introduced and 9 plain songs moved to mixed talk.
- assert(tested==88-20 and plain==58-9)
+ -- 67 plain songs since the 9 from 2026-12-15.
+ assert(tested==88-20 and plain==67-9)
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2198,7 +2220,7 @@ local held,old,session=app.track,timer,app.mix
 cmd("guide")
 assert(findButton:IsShown() and queueButton:IsShown())
 findButton.scripts.OnClick()
-assert(findBox:IsShown() and findBox.focus and nav[3].text=="All")
+assert(findBox:IsShown() and findBox.focus and nav[3].text=="All types")
 local function typeQuery(q)
  findBox:SetText(q)
  findBox.scripts.OnTextChanged(findBox,true)
@@ -2289,7 +2311,7 @@ repeat
 until false
 assert(linesCount==154 and app.mix==session and held==app.track and timer==old and not old.canceled)
 nav[3].scripts.OnClick()
-assert(nav[3].text=="All")
+assert(nav[3].text=="All types")
 
 cmd("songs")
 local count,previous=0,""
@@ -2303,7 +2325,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==102)
+assert(count==111)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do

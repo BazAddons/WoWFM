@@ -1,3 +1,11 @@
+# WoW FM v010
+
+- Nine new songs: Everybody's Still Here, They Never Opened Mine and Sure, Ned on The Lion's Rest; My Hearthstone Still Thinks We're Together and BOOMKIN on Booty Bay Beats; Everybody Look Over There on Netherwave; Disenchanted on Blackrock Radio; See You in a Minute on Graveyard Shift; and I'm Not Coming Home on Stormwind Hits.
+- The studio drawer has two tabs, Now Playing and Stations. The station guide lives in the Stations tab as a single list.
+- The buttons along the top of the station guide size to their labels and never overlap. Settings no longer jumps you out of the Stations tab.
+- Clicking the radio's screen no longer opens the station guide by itself.
+- On Retail, the radio's metal frame, dial and backdrop draw in gray. They used to show as green blocks. Forever looks the same as before.
+
 # WoW FM v009
 
 - Blackrock Radio sounds like a real station. Gravelbeard now has a co-host, Pip Sparkwhistle, who has run the board for six years, and the two of them fill the breaks with 24 new segments: weekend stories, Forge Weather, Gryphon Traffic, Ram of the Week, games and the regulars who call in on the phone lines.
