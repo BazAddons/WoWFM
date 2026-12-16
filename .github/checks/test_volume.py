@@ -52,6 +52,10 @@ def check(path):
         lua.globals().packaged = lua.table_from(paths)
         for file in ('Stations','Playlist','Stories','Radio'):
             lua.execute(package.read(f'WoWFM/{file}.lua').decode('utf8'),'WoWFM',lua.globals().app)
+        # Talk segments are checked for missing or unused files only; loaded
+        # into their own table so the music checks below play songs alone.
+        lua.execute('talking={}')
+        lua.execute(package.read('WoWFM/Talk.lua').decode('utf8'),'WoWFM',lua.globals().talking)
     lua.execute("""
     local referenced={}
     local function validate(item)
@@ -64,6 +68,7 @@ def check(path):
         end
     end
     validate(app.stations)
+    validate(talking.talk or {})
     for path in pairs(packaged) do assert(referenced[path], "Unused recording: "..path) end
     """)
     count=lua.execute("""
