@@ -224,7 +224,7 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     end)
     -- Tooltips open beside the drawer, not over it.
     for _,control in ipairs({screen,more,unpack(keys)}) do control.tooltipBeside=drawer end
-    local lastId,lastFrame,lastSource
+    local lastId,lastFrame,lastSource,barsShown
     -- A visualizer from the song's loudness track (A to Z, 12 a second).
     -- The game gives no spectrum, so the low bars follow the loudness and
     -- the high bars follow its changes (the hits and beats), blended across
@@ -277,10 +277,13 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
             else
                 h=math.max(target,h-(dt or 1)*1.6)
             end
-            heights[i]=h
-            b:SetHeight(1+h*(TALL-1))
-            b:SetShown(shown)
+            if h~=heights[i] then
+                heights[i]=h
+                b:SetHeight(1+h*(TALL-1))
+            end
+            if shown~=barsShown then b:SetShown(shown) end
         end
+        barsShown=shown
     end
     face:SetScript("OnUpdate",function(self,dt)
         if not app.track or app.db.hideProgress then return end

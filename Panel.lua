@@ -560,9 +560,13 @@ miniClose:SetFrameLevel(mini:GetFrameLevel()+10)
 miniClose:SetScript("OnClick",function() GameTooltip:Hide() mini:Hide() end)
 miniClose:SetAlpha(0)
 local closeWatch = CreateFrame("Frame",nil,mini)
+local closeVisible = false
 closeWatch:SetScript("OnUpdate",function()
-    local over = mini:IsMouseOver(4,-4,-4,4) or miniClose:IsMouseOver()
-    miniClose:SetAlpha(over and 1 or 0)
+    local over = (mini:IsMouseOver(4,-4,-4,4) or miniClose:IsMouseOver()) and true or false
+    if over ~= closeVisible then
+        closeVisible = over
+        miniClose:SetAlpha(over and 1 or 0)
+    end
 end)
 local compact = CreateFrame("Frame",nil,full,"MaximizeMinimizeButtonFrameTemplate")
 compact:SetSize(controlSize,controlSize)
