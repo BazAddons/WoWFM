@@ -4,23 +4,11 @@ local _, app = ...
 -- game draws it as one bar 64 pixels tall from a left end, a middle and a
 -- right end; here those are cut into corners and edges so it can wrap a
 -- frame of any size. From the high-resolution sheet, drawn at half size.
---
--- WoW Forever has these sheets. Retail doesn't, so the pieces WoW FM uses
--- ship with it in Art\Camelot, cut from the same sheets at the same size,
--- and Retail reads those instead. Forever keeps reading the game's own.
-local _, _, _, BUILD = GetBuildInfo()
-local FOREVER = BUILD >= 16000 and BUILD < 17000
-app.isForever = FOREVER
-local CAMELOT = "Interface\\AddOns\\WoWFM\\Art\\Camelot\\"
 local SHEET = 8064269                       -- uicharacterselectglues2xc60
 local W, H = 2048, 1024
 local LEFT   = { 1, 525 }                   -- each end is 280 x 128
 local MIDDLE = { 283, 655 }                 -- the middle is 240 x 128
 local RIGHT  = { 1, 785 }
-if not FOREVER then                         -- Bar.tga: the three, side by side
-    SHEET, W, H = CAMELOT .. "Bar.tga", 1024, 256
-    LEFT, MIDDLE, RIGHT = { 1, 1 }, { 283, 1 }, { 525, 1 }
-end
 local CORNER, TOP, BOTTOM = 72, 48, 48      -- the cut, in sheet pixels
 -- The bar hangs from the top of the screen, so a soft shadow is painted
 -- above its top edge. The riveted corners are solid there; the top edge
@@ -223,7 +211,6 @@ end
 -- select screen, at x from the frame's left edge. Centered on the bar's
 -- height, the way the game draws it, at the compact radio's size.
 local DIVIDER = { 2031, 1, 14, 96 }         -- x, y, width, height on the sheet
-if not FOREVER then DIVIDER = { 807, 1, 14, 96 } end
 -- Measured on the sheet: the bronze of the left end gives way to the dark
 -- inside 30 pixels in, the right end's 32 pixels in, and the divider's
 -- bronze bar is its middle 6 pixels. In UI units at the compact size:
@@ -249,11 +236,6 @@ local PARTS = {
     ring    = { sheet = 8281590, w = 2048, h = 1024, box = { 1847, 311, 1987, 451 } },
     track   = { sheet = 8490352, w = 512, h = 128, box = { 1, 1, 263, 53 }, cap = 20 },
 }
-if not FOREVER then                         -- each part on its own, one pixel in
-    PARTS.divider = { sheet = CAMELOT .. "Divider.tga", w = 1024, h = 64, box = { 1, 1, 865, 33 }, cap = 24 }
-    PARTS.ring    = { sheet = CAMELOT .. "Ring.tga", w = 256, h = 256, box = { 1, 1, 141, 141 } }
-    PARTS.track   = { sheet = CAMELOT .. "Track.tga", w = 512, h = 64, box = { 1, 1, 263, 53 }, cap = 20 }
-end
 
 -- One texture showing a whole part. Returns nil if the part can't load.
 function app.copperArt(parent, name, layer)
@@ -312,7 +294,6 @@ end
 -- corners. top: 0 to 1, where the crop starts down the picture; bottom:
 -- where it ends. Returns the scene, or nil where the art is missing.
 local SCENE = { sheet = 8373327, w = 1024, h = 512, box = { 1, 1, 450, 449 } }
-if not FOREVER then SCENE = { sheet = CAMELOT .. "Scene.tga", w = 512, h = 512, box = { 1, 1, 450, 449 } } end
 app.SCENE_TOP = 28 * COMPACT_SCALE
 app.SCENE_TOP_HANGING = app.SCENE_TOP
 local CUT_W, CUT_H, STEPS = 8 * COMPACT_SCALE, 7 * COMPACT_SCALE, 3

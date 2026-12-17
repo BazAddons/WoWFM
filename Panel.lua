@@ -279,10 +279,6 @@ local function volumeControl(studio)
     if studio then
         if app.hasAtlas("minimal_sliderbar_button-c60") then
             thumb:SetAtlas("minimal_sliderbar_button-c60")
-        elseif not app.isForever then
-            -- Retail lacks Camelot's slider; WoW FM carries a copy.
-            thumb:SetTexture(art.."Camelot\\Thumb.tga")
-            thumb:SetTexCoord(1/32,21/32,1/32,20/32)
         else
             thumb:SetTexture(art.."Thumb.tga")
             thumb:SetTexCoord(0,1,0,1)

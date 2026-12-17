@@ -85,22 +85,6 @@ function checkTrim()
  assert(br and br.anchors.BOTTOMRIGHT[4]>0)
  -- The top edge stretches from one point of the frame to another.
  assert(top)
- -- Retail has no Camelot sheets, so it draws the grey copies WoW FM ships.
- -- Trim.lua reads the build once as it loads: load a Retail copy of it.
- local before=pieces
- version=120107
- local retail,used={},{}
- local set=methods.SetTexture
- methods.SetTexture=function(self,id) used[#used+1]=id return true end
- assert(loadfile('WoWFM/Trim.lua'))('WoWFM',retail)
- retail.copper(CreateFrame("Frame"),false)
- retail.copperDivider(CreateFrame("Frame"),40)
- methods.SetTexture=set
- version=16001
- assert(not retail.isForever and #used>0 and pieces==before)
- for _,id in ipairs(used) do
-  assert(type(id)=='string' and id:find('WoWFM',1,true) and id:find('Camelot',1,true))
- end
 end
 local function widget()
     return setmetatable({scripts={},clock=0}, {__index=function(_,k) return methods[k] or function() end end})
@@ -549,7 +533,8 @@ talk.callback()
 assert(not app.track and not app.on)
 login.scripts.OnEvent()
 cmd('1')
-assert(app.track==app.stations[1].tracks[6])
+-- Booty Bay has spoken lines now, so a song can resume on its uncut record.
+assert(app.track==(app.stations[1].tracks[6].clean or app.stations[1].tracks[6]))
 cmd('power')
 cmd('guide')
 compactControl.scripts.OnClick()
@@ -588,6 +573,8 @@ assert(app.track.title=='B')
 cmd('power')
 assert(timer.canceled and not app.on and not app.track)
 breaks.set(nil,'three')
+-- One clip per break in deck order; the break clock is checked below.
+cmd('dj off')
 for id=1,8 do
  local spots=app.stations[id].breaks
  assert(#spots>=1)
@@ -611,6 +598,64 @@ for id=1,8 do
  end
  cmd('power')
 end
+cmd('dj auto')
+-- The break clock: an ID or ad always hands off to booth talk, and a booth
+-- break sometimes opens with an ID or ad. A fixed roll forces each case.
+do
+ local station=app.stations[2]
+ local opener,booth
+ for i,spot in ipairs(station.breaks) do
+  if spot.opener and not opener then opener=i end
+  if spot.booth and not booth then booth=i end
+ end
+ assert(opener and booth and #station.openers>0)
+ local function toBreak()
+  for _=1,8 do
+   if app.track.isBreak and not app.track.title:find("^Back%-announce") then return end
+   finishProgram()
+  end
+  error("no break")
+ end
+ local roll=math.random
+ local function fixed(five)
+  math.random=function(a,b)
+   if a==5 and not b then return five end
+   if b then return roll(a,b) elseif a then return roll(a) end
+   return roll()
+  end
+ end
+ fixed(2)
+ app.db.lastBreak[2]=opener-1
+ cmd('2')
+ toBreak()
+ assert(app.track==station.breaks[opener])
+ timer.callback()
+ assert(app.track.booth and app.track.isBreak)
+ timer.callback()
+ assert(not app.track.isBreak)
+ cmd('power')
+ fixed(1)
+ app.db.lastBreak[2]=booth-1
+ cmd('2')
+ toBreak()
+ assert(app.track.opener)
+ timer.callback()
+ assert(app.track==station.breaks[booth])
+ timer.callback()
+ assert(not app.track.isBreak)
+ cmd('power')
+ -- DJ off never pairs: an opener goes straight back to music.
+ cmd('dj off')
+ app.db.lastBreak[2]=opener-1
+ cmd('2')
+ toBreak()
+ assert(app.track==station.breaks[opener])
+ timer.callback()
+ assert(not app.track.isBreak)
+ cmd('power')
+ cmd('dj auto')
+ math.random=roll
+end
 app.stations[10].breaks={{isBreak=true,path='bad',title='Broken spot',seconds=3}}
 cmd('10')
 for _=1,3 do timer.callback() end
@@ -630,6 +675,9 @@ breaks.set(nil,'off')
 cmd('dj always')
 app.db.lastPlayed[1]=nil
 local first=app.stations[1].tracks[1]
+-- These checks are about the record's own intro, so set its spoken lines aside.
+local firstLines=first.lines
+first.lines=nil
 app.db.altNext[first.path]=true
 cmd('1')
 local interrupted=timer
@@ -645,6 +693,7 @@ first.alternate.path='bad'
 cmd('1')
 assert(app.track==first)
 first.alternate.path=savedPath
+first.lines=firstLines
 cmd('power')
 app.db.lastPlayed[1]=nil
 app.db.altNext[first.path]=true
@@ -868,7 +917,8 @@ do
    local row=programRows[(n-1)%8+1]
    assert(row.item==clip)
    if id==1 and n>=9 and n<=11 then
-    assert(nav[1]:IsShown() and not nav[2]:IsShown())
+    -- Booty Bay's talk adds more pages after these older breaks.
+    assert(nav[1]:IsShown() and nav[2]:IsShown())
     assert(row.title.text==({[9]="Seven",[10]="The Peach",[11]="Eight Shells"})[n] and row.detail.text=="Jack and Penny")
     assert(row.time.text==({[9]="0:33",[10]="0:30",[11]="0:13"})[n])
     for empty=#app.stations[id].breaks-8+1,8 do assert(not programRows[empty]:IsShown()) end
@@ -1167,11 +1217,11 @@ do
  local held=timer
  cmd("guide")
  mixButton.scripts.OnEnter(mixButton)
- assert(GameTooltip.lines[2]=="Music per round • 111 songs • 7:09:31")
+ assert(GameTooltip.lines[2]=="Music per round • 114 songs • 7:20:17")
  mixButton.scripts.OnLeave()
  mixButton.scripts.OnClick(nil,"RightButton")
  assert(playMix.enabled and playMix:IsShown() and not mixButton:IsShown())
- assert(guideHeading.text=="111 songs • 7:09:31" and guideRows[1].check:IsShown())
+ assert(guideHeading.text=="114 songs • 7:20:17" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
  local talkTime=0
@@ -1186,21 +1236,21 @@ do
  guideRows[3].scripts.OnEnter()
  assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("16 songs • 55:45"))
+ assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("18 songs • 1:03:03"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
  assert(stationGuide:IsShown() and not app.mix and held==timer)
  guideRows[7].scripts.OnClick()
  assert(playMix.enabled and guideRows[7].program.text=="13 songs • 48:56")
- assert(guideRows[7].check:IsShown() and guideHeading.text=="29 songs • 1:44:42")
- assert(GameTooltip.lines[3]:find("29 songs • 1:44:42"))
+ assert(guideRows[7].check:IsShown() and guideHeading.text=="31 songs • 1:51:59")
+ assert(GameTooltip.lines[3]:find("31 songs • 1:51:59"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
  guideHeading.maxChars=14
  stationGuide.Refresh()
- assert(guideHeading.text=="2:44:42 music" and guideRows[7].program.text=="13 songs • 1:48:56")
+ assert(guideHeading.text=="2:51:59 music" and guideRows[7].program.text=="13 songs • 1:48:56")
  song.seconds=original
  guideHeading.maxChars=nil
  guideRows[3].scripts.OnLeave()
@@ -1234,7 +1284,7 @@ do
  cmd("mix")
  assert(held.canceled and app.mix and (app.db.station==3 or app.db.station==7))
  cmd("mix edit")
- assert(guideRows[1].program.text=="17 songs • 1:01:34" and not guideRows[1].check:IsShown())
+ assert(guideRows[1].program.text=="15 songs • 51:16" and not guideRows[1].check:IsShown())
  mixAll.scripts.OnClick()
  playMix.scripts.OnClick()
  assert(not app.db.mixStations and app.mix.home==1)
@@ -1395,6 +1445,9 @@ do
  app.db.dj="always"
  local song=app.stations[1].tracks[1]
  app.db.altNext[song.path]=false
+ -- The countdown is for the record's own intro, so set its spoken lines aside.
+ local songLines=song.lines
+ song.lines=nil
  title.fitLimit=10
  app.tune(1,true,1)
  cmd("mini")
@@ -1498,6 +1551,7 @@ do
  assert(mode.text=='OFF' and elapsed.text=="" and not miniFill.visible and not miniRail.visible)
  GameTooltip:Hide()
  app.db.dj=previousDJ
+ song.lines=songLines
 end
 -- Follow a broadcast while the receiver is hidden. Hover must never consume audio.
 do
@@ -1626,6 +1680,10 @@ end
 -- Once a clean song fails, do not play its detached lead again on this tune.
 app.db.lastPlayed[3]=nil
 local only=app.stations[3].tracks[1]
+-- These checks follow the record's own versions, so Stormwind's first song keeps its
+-- spoken lines aside everywhere except the song-count loop.
+local onlyLines=only.lines
+only.lines=nil
 app.stations[3].tracks={only}
 app.db.altNext[only.path]=true
 unavailable[only.clean.path]=true
@@ -1817,6 +1875,7 @@ do
  cmd("power")
  app.db.dj="always"
  local tested,plain=0,0
+ only.lines=onlyLines
  app.stations[3].tracks=songs
  for id,station in ipairs(app.stations) do
   if station.band=="FM" then
@@ -1844,8 +1903,11 @@ do
   end
  end
  -- Blackrock's 10 introduced and 9 plain songs moved to mixed talk.
- -- 67 plain songs since the 9 from 2026-12-15.
- assert(tested==88-20 and plain==67-9)
+ -- 70 plain songs after the 5 added and the two duplicate takes of I Was Just Thirsty removed on 2026-12-16.
+ -- Booty Bay's 8 introduced and 7 plain songs moved to mixed talk on 2026-12-16.
+ -- Stormwind's 4 introduced and 14 plain songs followed the same day.
+ assert(tested==88-20-16-8 and plain==70-9-7-14)
+ only.lines=nil
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
@@ -2309,7 +2371,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(linesCount==154 and app.mix==session and held==app.track and timer==old and not old.canceled)
+assert(linesCount==166 and app.mix==session and held==app.track and timer==old and not old.canceled)
 nav[3].scripts.OnClick()
 assert(nav[3].text=="All types")
 
@@ -2325,7 +2387,7 @@ repeat
  if not nav[2]:IsShown() then break end
  nav[2].scripts.OnClick()
 until false
-assert(count==111)
+assert(count==114)
 for id=1,8 do
  local station=app.stations[id]
  for _,item in ipairs(station.tracks) do
@@ -2490,7 +2552,7 @@ do
  app.tune(6,true,#app.stations[6].tracks)
  local n=WoWFMNowPlaying
  assert(n:IsShown() and n.mouse==false and n.alpha==0)
- assert(n.title.text=="Bet You Won't" and n.artist.text=="Mae Holloway")
+ assert(n.title.text=="Hold It Low" and n.artist.text=="Caleb Ashgrove")
  assert(n.station.text:find("Spiritwalker Radio") and n.icon.texture:find("Spell_Nature_Lightning"))
  local held=timer
  n.scripts.OnUpdate(n,.25)

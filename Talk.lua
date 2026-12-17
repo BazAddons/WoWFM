@@ -222,3 +222,365 @@ app.talk[2].backs["Money on the Gnomes"] = app.talk[2].backs["Money on the Gnome
 table.insert(app.talk[2].backs["Money on the Gnomes"], {isBreak=true, talk=true, title="Back-announce • Money on the Gnomes", seconds=3.754, path=[[Interface\AddOns\WoWFM\Audio\611e39df6c45fd1729d1-q5.ogg]]})
 app.talk[2].backs["Have You Tried the Bell?"] = app.talk[2].backs["Have You Tried the Bell?"] or {}
 table.insert(app.talk[2].backs["Have You Tried the Bell?"], {isBreak=true, talk=true, title="Back-announce • Have You Tried the Bell?", seconds=8.185, path=[[Interface\AddOns\WoWFM\Audio\44e44286741a9ddba082-q5.ogg]]})
+app.talk[1] = {lines={}, backs={}, chatter={}, ads={}}
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Fishing Tournament", seconds=11.525, path=[[Interface\AddOns\WoWFM\Audio\df43d2ee3aacedc1aef5-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Chair", seconds=13.131, path=[[Interface\AddOns\WoWFM\Audio\1622509343d2d556fb07-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Payday", seconds=15.131, path=[[Interface\AddOns\WoWFM\Audio\1b76e20b4082baa8164e-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Walking the Kids", seconds=10.179, path=[[Interface\AddOns\WoWFM\Audio\074ba892d4b9dff0124a-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Lighthouse", seconds=11.869, path=[[Interface\AddOns\WoWFM\Audio\fb6faeddf030130a1bc5-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Skindle's Grog Night", seconds=12.561, path=[[Interface\AddOns\WoWFM\Audio\7b886a57bdf62d28b9ad-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Gizzlebolt Wants Rent", seconds=12.501, path=[[Interface\AddOns\WoWFM\Audio\01ddaa2c669319e54b85-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Old Tam's Request", seconds=12.417, path=[[Interface\AddOns\WoWFM\Audio\46fc5c1cb19c53186a26-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Short John Denies Everything", seconds=13.736, path=[[Interface\AddOns\WoWFM\Audio\8796501bc22592578e5f-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Kezzik at Lunch", seconds=17.350, path=[[Interface\AddOns\WoWFM\Audio\8902e1e7c5c029870ed8-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Zubwa's Wave Report", seconds=16.286, path=[[Interface\AddOns\WoWFM\Audio\e26418ba203d4709671f-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Short John on the Tab", seconds=10.675, path=[[Interface\AddOns\WoWFM\Audio\c865687cf7f9f81e7982-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Confession Line", seconds=10.303, path=[[Interface\AddOns\WoWFM\Audio\c4fec9bfd1c9f024a39e-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Old Tam Again", seconds=15.470, path=[[Interface\AddOns\WoWFM\Audio\7ec580c25bf19731357f-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Harbor Report", seconds=15.268, path=[[Interface\AddOns\WoWFM\Audio\e3a25571459ed94d47a4-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Bounty Board", seconds=11.782, path=[[Interface\AddOns\WoWFM\Audio\c8fc10ca3513424194ae-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Tab", seconds=19.476, path=[[Interface\AddOns\WoWFM\Audio\491718b81a674a5edeb6-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Who Owes Who", seconds=14.639, path=[[Interface\AddOns\WoWFM\Audio\e8c32d26fb9e2dd4b597-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Overheard on the Docks", seconds=14.608, path=[[Interface\AddOns\WoWFM\Audio\32305150c2f6a2b0f6a2-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Arrivals", seconds=16.359, path=[[Interface\AddOns\WoWFM\Audio\6cd9b8a460a9f149f239-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Deal or No Deal", seconds=14.418, path=[[Interface\AddOns\WoWFM\Audio\120c200fd1e0f483084c-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Haggle Off", seconds=14.832, path=[[Interface\AddOns\WoWFM\Audio\4403d7bf5c183e27eb7d-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • Name That Pirate", seconds=10.844, path=[[Interface\AddOns\WoWFM\Audio\1c8cde797af4f964b4dd-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack & Penny • The Prize", seconds=14.487, path=[[Interface\AddOns\WoWFM\Audio\889ce05e96d475c95b9e-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • Investors", seconds=6.600, path=[[Interface\AddOns\WoWFM\Audio\db76b9bc1de41c2f5fdc-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • The Parrot", seconds=5.536, path=[[Interface\AddOns\WoWFM\Audio\146b5a1d0ed835a38fff-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • Sharks", seconds=6.215, path=[[Interface\AddOns\WoWFM\Audio\177d82d230664c9d9451-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • Business Plan", seconds=7.788, path=[[Interface\AddOns\WoWFM\Audio\2c27ee50b5556bfabe2e-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • The View", seconds=6.059, path=[[Interface\AddOns\WoWFM\Audio\ed8b736858f6ff89e69b-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Jack • Gold", seconds=6.993, path=[[Interface\AddOns\WoWFM\Audio\22b7372e4fdca5200e22-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • The Jar", seconds=6.055, path=[[Interface\AddOns\WoWFM\Audio\b9b2951976a8c8fb703b-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • The Chair", seconds=5.660, path=[[Interface\AddOns\WoWFM\Audio\368092d1a5c850574268-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • The Crab", seconds=8.428, path=[[Interface\AddOns\WoWFM\Audio\690e4ffa571be92c596b-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • The Books", seconds=5.797, path=[[Interface\AddOns\WoWFM\Audio\7995271290776e112692-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • Night Shift", seconds=7.168, path=[[Interface\AddOns\WoWFM\Audio\0d9a56eab67ddcb0da7b-q5.ogg]]})
+table.insert(app.talk[1].chatter, {isBreak=true, talk=true, title="Penny • Quiet", seconds=4.949, path=[[Interface\AddOns\WoWFM\Audio\4e7acab64f0ca8a77e27-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 01", seconds=5.136, path=[[Interface\AddOns\WoWFM\Audio\9266f54a46b2ae0e050c-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 02", seconds=7.036, path=[[Interface\AddOns\WoWFM\Audio\0e67c61a3fb50ec38870-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 03", seconds=5.591, path=[[Interface\AddOns\WoWFM\Audio\0acf2a688652593ed3dc-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 04", seconds=5.363, path=[[Interface\AddOns\WoWFM\Audio\1ca37750d38e408dcaf3-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 05", seconds=5.074, path=[[Interface\AddOns\WoWFM\Audio\0cc53a13f5cb0e87b602-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 06", seconds=4.425, path=[[Interface\AddOns\WoWFM\Audio\4a6bdf008802dc34ff72-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 07", seconds=5.718, path=[[Interface\AddOns\WoWFM\Audio\75d2c724f80c4c904bd7-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Booty Bay Beats • Station ID 08", seconds=5.272, path=[[Interface\AddOns\WoWFM\Audio\5e624fd7c1246689afce-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Sponsor • Cannon Patch", seconds=7.554, path=[[Interface\AddOns\WoWFM\Audio\ecab16ee0de29f09620a-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Sponsor • Lightly Used Ships", seconds=8.135, path=[[Interface\AddOns\WoWFM\Audio\ff2b367ee3f53be18de3-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Sponsor • Skindle's Grog Night", seconds=5.426, path=[[Interface\AddOns\WoWFM\Audio\a32c4736647e331655a2-q5.ogg]]})
+table.insert(app.talk[1].ads, {isBreak=true, talk=true, title="Sponsor • Arena Seats", seconds=6.436, path=[[Interface\AddOns\WoWFM\Audio\63304235666355460281-q5.ogg]]})
+app.talk[1].lines["Gold on the Dock"] = app.talk[1].lines["Gold on the Dock"] or {}
+table.insert(app.talk[1].lines["Gold on the Dock"], {seconds=7.311, path=[[Interface\AddOns\WoWFM\Audio\123e64ba49d87109fbec-q5.ogg]]})
+app.talk[1].lines["Gold on the Dock"] = app.talk[1].lines["Gold on the Dock"] or {}
+table.insert(app.talk[1].lines["Gold on the Dock"], {seconds=3.185, path=[[Interface\AddOns\WoWFM\Audio\d7a718c9c934938c2686-q5.ogg]]})
+app.talk[1].lines["Gold on the Dock"] = app.talk[1].lines["Gold on the Dock"] or {}
+table.insert(app.talk[1].lines["Gold on the Dock"], {seconds=6.446, path=[[Interface\AddOns\WoWFM\Audio\e7b9d36da1e9121536ea-q5.ogg]]})
+app.talk[1].lines["Moar Dots"] = app.talk[1].lines["Moar Dots"] or {}
+table.insert(app.talk[1].lines["Moar Dots"], {seconds=5.985, path=[[Interface\AddOns\WoWFM\Audio\dfe65095df9980c33aed-q5.ogg]]})
+app.talk[1].lines["Moar Dots"] = app.talk[1].lines["Moar Dots"] or {}
+table.insert(app.talk[1].lines["Moar Dots"], {seconds=4.480, path=[[Interface\AddOns\WoWFM\Audio\500dea83852cd733254e-q5.ogg]]})
+app.talk[1].lines["Moar Dots"] = app.talk[1].lines["Moar Dots"] or {}
+table.insert(app.talk[1].lines["Moar Dots"], {seconds=4.429, path=[[Interface\AddOns\WoWFM\Audio\3dd2a522e8bab8ca719e-q5.ogg]]})
+app.talk[1].lines["Stranglethorn"] = app.talk[1].lines["Stranglethorn"] or {}
+table.insert(app.talk[1].lines["Stranglethorn"], {seconds=4.650, path=[[Interface\AddOns\WoWFM\Audio\2ec6cf849e062e83e35e-q5.ogg]]})
+app.talk[1].lines["Stranglethorn"] = app.talk[1].lines["Stranglethorn"] or {}
+table.insert(app.talk[1].lines["Stranglethorn"], {seconds=7.440, path=[[Interface\AddOns\WoWFM\Audio\c4b2580f4404949e4323-q5.ogg]]})
+app.talk[1].lines["Stranglethorn"] = app.talk[1].lines["Stranglethorn"] or {}
+table.insert(app.talk[1].lines["Stranglethorn"], {seconds=5.228, path=[[Interface\AddOns\WoWFM\Audio\29328ddcd45f9b9595c4-q5.ogg]]})
+app.talk[1].lines["What Happens Upstairs"] = app.talk[1].lines["What Happens Upstairs"] or {}
+table.insert(app.talk[1].lines["What Happens Upstairs"], {seconds=4.788, path=[[Interface\AddOns\WoWFM\Audio\9c96d2ddc3b18c1e5e2f-q5.ogg]]})
+app.talk[1].lines["What Happens Upstairs"] = app.talk[1].lines["What Happens Upstairs"] or {}
+table.insert(app.talk[1].lines["What Happens Upstairs"], {seconds=4.813, path=[[Interface\AddOns\WoWFM\Audio\b9750ce2fba3625e0818-q5.ogg]]})
+app.talk[1].lines["What Happens Upstairs"] = app.talk[1].lines["What Happens Upstairs"] or {}
+table.insert(app.talk[1].lines["What Happens Upstairs"], {seconds=5.241, path=[[Interface\AddOns\WoWFM\Audio\02fa8971a349fb1cc039-q5.ogg]]})
+app.talk[1].lines["Rogues Do It from Behind"] = app.talk[1].lines["Rogues Do It from Behind"] or {}
+table.insert(app.talk[1].lines["Rogues Do It from Behind"], {seconds=6.090, path=[[Interface\AddOns\WoWFM\Audio\5f716588edf273c9b690-q5.ogg]]})
+app.talk[1].lines["Rogues Do It from Behind"] = app.talk[1].lines["Rogues Do It from Behind"] or {}
+table.insert(app.talk[1].lines["Rogues Do It from Behind"], {seconds=4.245, path=[[Interface\AddOns\WoWFM\Audio\693678198d7eb61fea69-q5.ogg]]})
+app.talk[1].lines["Rogues Do It from Behind"] = app.talk[1].lines["Rogues Do It from Behind"] or {}
+table.insert(app.talk[1].lines["Rogues Do It from Behind"], {seconds=7.826, path=[[Interface\AddOns\WoWFM\Audio\8ce472332f7c5addc48d-q5.ogg]]})
+app.talk[1].lines["Run It Back"] = app.talk[1].lines["Run It Back"] or {}
+table.insert(app.talk[1].lines["Run It Back"], {seconds=4.555, path=[[Interface\AddOns\WoWFM\Audio\889d9fca8977b734965b-q5.ogg]]})
+app.talk[1].lines["Run It Back"] = app.talk[1].lines["Run It Back"] or {}
+table.insert(app.talk[1].lines["Run It Back"], {seconds=3.048, path=[[Interface\AddOns\WoWFM\Audio\e71609c032e2553f9414-q5.ogg]]})
+app.talk[1].lines["Run It Back"] = app.talk[1].lines["Run It Back"] or {}
+table.insert(app.talk[1].lines["Run It Back"], {seconds=5.431, path=[[Interface\AddOns\WoWFM\Audio\6af393429f24b25baaaa-q5.ogg]]})
+app.talk[1].lines["Summon Me"] = app.talk[1].lines["Summon Me"] or {}
+table.insert(app.talk[1].lines["Summon Me"], {seconds=6.107, path=[[Interface\AddOns\WoWFM\Audio\031f236bf10c650c1c92-q5.ogg]]})
+app.talk[1].lines["Summon Me"] = app.talk[1].lines["Summon Me"] or {}
+table.insert(app.talk[1].lines["Summon Me"], {seconds=4.034, path=[[Interface\AddOns\WoWFM\Audio\1099e0ae444a9b89705c-q5.ogg]]})
+app.talk[1].lines["Summon Me"] = app.talk[1].lines["Summon Me"] or {}
+table.insert(app.talk[1].lines["Summon Me"], {seconds=7.275, path=[[Interface\AddOns\WoWFM\Audio\9b192977cd672cfb4564-q5.ogg]]})
+app.talk[1].lines["This Ain't a Parody"] = app.talk[1].lines["This Ain't a Parody"] or {}
+table.insert(app.talk[1].lines["This Ain't a Parody"], {seconds=4.158, path=[[Interface\AddOns\WoWFM\Audio\12fd23e0a1c4ef7e8a4f-q5.ogg]]})
+app.talk[1].lines["This Ain't a Parody"] = app.talk[1].lines["This Ain't a Parody"] or {}
+table.insert(app.talk[1].lines["This Ain't a Parody"], {seconds=4.795, path=[[Interface\AddOns\WoWFM\Audio\dda84fa43585029237d1-q5.ogg]]})
+app.talk[1].lines["This Ain't a Parody"] = app.talk[1].lines["This Ain't a Parody"] or {}
+table.insert(app.talk[1].lines["This Ain't a Parody"], {seconds=4.878, path=[[Interface\AddOns\WoWFM\Audio\64a3a61ff2adbf3971e5-q5.ogg]]})
+app.talk[1].lines["I Already Spent It"] = app.talk[1].lines["I Already Spent It"] or {}
+table.insert(app.talk[1].lines["I Already Spent It"], {seconds=4.513, path=[[Interface\AddOns\WoWFM\Audio\c274ef68c862cdced767-q5.ogg]]})
+app.talk[1].lines["I Already Spent It"] = app.talk[1].lines["I Already Spent It"] or {}
+table.insert(app.talk[1].lines["I Already Spent It"], {seconds=3.390, path=[[Interface\AddOns\WoWFM\Audio\2e29244bdc0044a51445-q5.ogg]]})
+app.talk[1].lines["I Already Spent It"] = app.talk[1].lines["I Already Spent It"] or {}
+table.insert(app.talk[1].lines["I Already Spent It"], {seconds=5.538, path=[[Interface\AddOns\WoWFM\Audio\04c475fa0be334a96164-q5.ogg]]})
+app.talk[1].lines["Walk Plebe"] = app.talk[1].lines["Walk Plebe"] or {}
+table.insert(app.talk[1].lines["Walk Plebe"], {seconds=4.711, path=[[Interface\AddOns\WoWFM\Audio\a531d9de7ed9a9492482-q5.ogg]]})
+app.talk[1].lines["Walk Plebe"] = app.talk[1].lines["Walk Plebe"] or {}
+table.insert(app.talk[1].lines["Walk Plebe"], {seconds=4.724, path=[[Interface\AddOns\WoWFM\Audio\32be48c5ad6c59374de9-q5.ogg]]})
+app.talk[1].lines["Walk Plebe"] = app.talk[1].lines["Walk Plebe"] or {}
+table.insert(app.talk[1].lines["Walk Plebe"], {seconds=5.404, path=[[Interface\AddOns\WoWFM\Audio\812356b2314d7f72ac69-q5.ogg]]})
+app.talk[1].lines["There He Go!"] = app.talk[1].lines["There He Go!"] or {}
+table.insert(app.talk[1].lines["There He Go!"], {seconds=6.060, path=[[Interface\AddOns\WoWFM\Audio\6ff3700b5bd1e71d87b8-q5.ogg]]})
+app.talk[1].lines["There He Go!"] = app.talk[1].lines["There He Go!"] or {}
+table.insert(app.talk[1].lines["There He Go!"], {seconds=3.602, path=[[Interface\AddOns\WoWFM\Audio\289ba3c6891704ef2316-q5.ogg]]})
+app.talk[1].lines["There He Go!"] = app.talk[1].lines["There He Go!"] or {}
+table.insert(app.talk[1].lines["There He Go!"], {seconds=7.431, path=[[Interface\AddOns\WoWFM\Audio\0814735d89cb86b23fb2-q5.ogg]]})
+app.talk[1].lines["Out of Ammo"] = app.talk[1].lines["Out of Ammo"] or {}
+table.insert(app.talk[1].lines["Out of Ammo"], {seconds=2.928, path=[[Interface\AddOns\WoWFM\Audio\a1d82a692720e3158664-q5.ogg]]})
+app.talk[1].lines["Out of Ammo"] = app.talk[1].lines["Out of Ammo"] or {}
+table.insert(app.talk[1].lines["Out of Ammo"], {seconds=4.050, path=[[Interface\AddOns\WoWFM\Audio\3d495bc4dacb3b84207c-q5.ogg]]})
+app.talk[1].lines["Out of Ammo"] = app.talk[1].lines["Out of Ammo"] or {}
+table.insert(app.talk[1].lines["Out of Ammo"], {seconds=4.998, path=[[Interface\AddOns\WoWFM\Audio\9a00261723f09ed58e54-q5.ogg]]})
+app.talk[1].lines["I Was Just Thirsty"] = app.talk[1].lines["I Was Just Thirsty"] or {}
+table.insert(app.talk[1].lines["I Was Just Thirsty"], {seconds=4.441, path=[[Interface\AddOns\WoWFM\Audio\cc3489db82e8df8d2622-q5.ogg]]})
+app.talk[1].lines["I Was Just Thirsty"] = app.talk[1].lines["I Was Just Thirsty"] or {}
+table.insert(app.talk[1].lines["I Was Just Thirsty"], {seconds=2.728, path=[[Interface\AddOns\WoWFM\Audio\3549efadaa65214f3571-q5.ogg]]})
+app.talk[1].lines["I Was Just Thirsty"] = app.talk[1].lines["I Was Just Thirsty"] or {}
+table.insert(app.talk[1].lines["I Was Just Thirsty"], {seconds=7.957, path=[[Interface\AddOns\WoWFM\Audio\ea038c7c98596567cd42-q5.ogg]]})
+app.talk[1].lines["My Hearthstone Still Thinks We're Together"] = app.talk[1].lines["My Hearthstone Still Thinks We're Together"] or {}
+table.insert(app.talk[1].lines["My Hearthstone Still Thinks We're Together"], {seconds=4.201, path=[[Interface\AddOns\WoWFM\Audio\32ec531d4e7ce71cd4fc-q5.ogg]]})
+app.talk[1].lines["My Hearthstone Still Thinks We're Together"] = app.talk[1].lines["My Hearthstone Still Thinks We're Together"] or {}
+table.insert(app.talk[1].lines["My Hearthstone Still Thinks We're Together"], {seconds=6.192, path=[[Interface\AddOns\WoWFM\Audio\b2b98eda6f5880e5aa4f-q5.ogg]]})
+app.talk[1].lines["My Hearthstone Still Thinks We're Together"] = app.talk[1].lines["My Hearthstone Still Thinks We're Together"] or {}
+table.insert(app.talk[1].lines["My Hearthstone Still Thinks We're Together"], {seconds=5.517, path=[[Interface\AddOns\WoWFM\Audio\998be8ca849b5c3bccba-q5.ogg]]})
+app.talk[1].lines["BOOMKIN"] = app.talk[1].lines["BOOMKIN"] or {}
+table.insert(app.talk[1].lines["BOOMKIN"], {seconds=3.462, path=[[Interface\AddOns\WoWFM\Audio\921f4c937a3cc4ae236a-q5.ogg]]})
+app.talk[1].lines["BOOMKIN"] = app.talk[1].lines["BOOMKIN"] or {}
+table.insert(app.talk[1].lines["BOOMKIN"], {seconds=2.860, path=[[Interface\AddOns\WoWFM\Audio\7829b3535ca6275ec045-q5.ogg]]})
+app.talk[1].lines["BOOMKIN"] = app.talk[1].lines["BOOMKIN"] or {}
+table.insert(app.talk[1].lines["BOOMKIN"], {seconds=4.644, path=[[Interface\AddOns\WoWFM\Audio\117497cde2f7d6e4a411-q5.ogg]]})
+app.talk[1].backs["Gold on the Dock"] = app.talk[1].backs["Gold on the Dock"] or {}
+table.insert(app.talk[1].backs["Gold on the Dock"], {isBreak=true, talk=true, title="Back-announce • Gold on the Dock", seconds=6.213, path=[[Interface\AddOns\WoWFM\Audio\0870cfc1d78b0cd094e2-q5.ogg]]})
+app.talk[1].backs["Moar Dots"] = app.talk[1].backs["Moar Dots"] or {}
+table.insert(app.talk[1].backs["Moar Dots"], {isBreak=true, talk=true, title="Back-announce • Moar Dots", seconds=6.239, path=[[Interface\AddOns\WoWFM\Audio\1e73519b64079a0fc068-q5.ogg]]})
+app.talk[1].backs["Stranglethorn"] = app.talk[1].backs["Stranglethorn"] or {}
+table.insert(app.talk[1].backs["Stranglethorn"], {isBreak=true, talk=true, title="Back-announce • Stranglethorn", seconds=5.833, path=[[Interface\AddOns\WoWFM\Audio\aebb78ba6dbfb31397df-q5.ogg]]})
+app.talk[1].backs["What Happens Upstairs"] = app.talk[1].backs["What Happens Upstairs"] or {}
+table.insert(app.talk[1].backs["What Happens Upstairs"], {isBreak=true, talk=true, title="Back-announce • What Happens Upstairs", seconds=5.138, path=[[Interface\AddOns\WoWFM\Audio\222ad1f83f0d0ac0b31d-q5.ogg]]})
+app.talk[1].backs["Rogues Do It from Behind"] = app.talk[1].backs["Rogues Do It from Behind"] or {}
+table.insert(app.talk[1].backs["Rogues Do It from Behind"], {isBreak=true, talk=true, title="Back-announce • Rogues Do It from Behind", seconds=6.721, path=[[Interface\AddOns\WoWFM\Audio\6d6c3153847ed90ee451-q5.ogg]]})
+app.talk[1].backs["Run It Back"] = app.talk[1].backs["Run It Back"] or {}
+table.insert(app.talk[1].backs["Run It Back"], {isBreak=true, talk=true, title="Back-announce • Run It Back", seconds=7.423, path=[[Interface\AddOns\WoWFM\Audio\7907c3ef92678b49f7ed-q5.ogg]]})
+app.talk[1].backs["Summon Me"] = app.talk[1].backs["Summon Me"] or {}
+table.insert(app.talk[1].backs["Summon Me"], {isBreak=true, talk=true, title="Back-announce • Summon Me", seconds=4.786, path=[[Interface\AddOns\WoWFM\Audio\315e5b072a1e340df23a-q5.ogg]]})
+app.talk[1].backs["This Ain't a Parody"] = app.talk[1].backs["This Ain't a Parody"] or {}
+table.insert(app.talk[1].backs["This Ain't a Parody"], {isBreak=true, talk=true, title="Back-announce • This Ain't a Parody", seconds=4.760, path=[[Interface\AddOns\WoWFM\Audio\cb2782de817dd793a04e-q5.ogg]]})
+app.talk[1].backs["I Already Spent It"] = app.talk[1].backs["I Already Spent It"] or {}
+table.insert(app.talk[1].backs["I Already Spent It"], {isBreak=true, talk=true, title="Back-announce • I Already Spent It", seconds=5.148, path=[[Interface\AddOns\WoWFM\Audio\7a35355ead7221817aef-q5.ogg]]})
+app.talk[1].backs["Walk Plebe"] = app.talk[1].backs["Walk Plebe"] or {}
+table.insert(app.talk[1].backs["Walk Plebe"], {isBreak=true, talk=true, title="Back-announce • Walk Plebe", seconds=5.741, path=[[Interface\AddOns\WoWFM\Audio\cff6240d259e2d5bf6b3-q5.ogg]]})
+app.talk[1].backs["There He Go!"] = app.talk[1].backs["There He Go!"] or {}
+table.insert(app.talk[1].backs["There He Go!"], {isBreak=true, talk=true, title="Back-announce • There He Go!", seconds=5.188, path=[[Interface\AddOns\WoWFM\Audio\88398fe90f02b4c15bc5-q5.ogg]]})
+app.talk[1].backs["Out of Ammo"] = app.talk[1].backs["Out of Ammo"] or {}
+table.insert(app.talk[1].backs["Out of Ammo"], {isBreak=true, talk=true, title="Back-announce • Out of Ammo", seconds=4.782, path=[[Interface\AddOns\WoWFM\Audio\3c7dbb27f7114ba923e2-q5.ogg]]})
+app.talk[1].backs["I Was Just Thirsty"] = app.talk[1].backs["I Was Just Thirsty"] or {}
+table.insert(app.talk[1].backs["I Was Just Thirsty"], {isBreak=true, talk=true, title="Back-announce • I Was Just Thirsty", seconds=5.487, path=[[Interface\AddOns\WoWFM\Audio\dd8dc6bb7491c81b20c1-q5.ogg]]})
+app.talk[1].backs["My Hearthstone Still Thinks We're Together"] = app.talk[1].backs["My Hearthstone Still Thinks We're Together"] or {}
+table.insert(app.talk[1].backs["My Hearthstone Still Thinks We're Together"], {isBreak=true, talk=true, title="Back-announce • My Hearthstone Still Thinks We're Together", seconds=6.029, path=[[Interface\AddOns\WoWFM\Audio\82c3da84f9ab97e90538-q5.ogg]]})
+app.talk[1].backs["BOOMKIN"] = app.talk[1].backs["BOOMKIN"] or {}
+table.insert(app.talk[1].backs["BOOMKIN"], {isBreak=true, talk=true, title="Back-announce • BOOMKIN", seconds=5.448, path=[[Interface\AddOns\WoWFM\Audio\7f0c9adcc0ab2928c3ca-q5.ogg]]})
+app.talk[3] = {lines={}, backs={}, chatter={}, ads={}}
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • First Day", seconds=10.638, path=[[Interface\AddOns\WoWFM\Audio\4710428aa8ac1cfd2682-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Gossip", seconds=11.298, path=[[Interface\AddOns\WoWFM\Audio\efdc08049c32d505edd4-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Family Business", seconds=12.032, path=[[Interface\AddOns\WoWFM\Audio\f11f49b700daf4bb3cb5-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Hat Shop", seconds=12.666, path=[[Interface\AddOns\WoWFM\Audio\057ff58ce3d1769c413c-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Learning the Board", seconds=7.839, path=[[Interface\AddOns\WoWFM\Audio\45c4c533a9fcb10ff736-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Canal", seconds=14.225, path=[[Interface\AddOns\WoWFM\Audio\ce8b27d6e5dd13bc5bf0-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Haldon's Crush", seconds=11.054, path=[[Interface\AddOns\WoWFM\Audio\4a0dac6f730c2786c56f-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Elsie's Dress", seconds=16.586, path=[[Interface\AddOns\WoWFM\Audio\b80e968e4f587eecafa2-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Aunt Cordelia", seconds=14.878, path=[[Interface\AddOns\WoWFM\Audio\ce70541a1eaee2665f0d-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Hester Calls It", seconds=13.626, path=[[Interface\AddOns\WoWFM\Audio\82688516b22bf33cf1fa-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Fizzy's Hat", seconds=13.423, path=[[Interface\AddOns\WoWFM\Audio\7480583d958a7ca50c60-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Pell Needs Advice", seconds=18.850, path=[[Interface\AddOns\WoWFM\Audio\68b952349a841aa25802-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Haldon Tries Again", seconds=10.483, path=[[Interface\AddOns\WoWFM\Audio\3352700cd6ba259f53ef-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Cordelia Gets Closer", seconds=14.313, path=[[Interface\AddOns\WoWFM\Audio\a3d9aae17de36e88b103-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Spotted in Stormwind", seconds=13.846, path=[[Interface\AddOns\WoWFM\Audio\f3dc12df386ef8e3fb88-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Dear Lacey", seconds=11.950, path=[[Interface\AddOns\WoWFM\Audio\88b7f6f479d5ce6ba13a-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Love Line", seconds=14.721, path=[[Interface\AddOns\WoWFM\Audio\11dd02b4179ad82bae4b-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Top Three", seconds=18.033, path=[[Interface\AddOns\WoWFM\Audio\8746123a6ca06e233569-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Canal Report", seconds=13.080, path=[[Interface\AddOns\WoWFM\Audio\0653883cfbd3db503acc-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Wedding Countdown", seconds=11.203, path=[[Interface\AddOns\WoWFM\Audio\9f0fa3447c41fa6853f6-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Who Wore It First", seconds=16.717, path=[[Interface\AddOns\WoWFM\Audio\49588f0b2bdeaaae34cd-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Name That Noble", seconds=15.479, path=[[Interface\AddOns\WoWFM\Audio\5671df4a97c491574a9a-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • Squire's Choice", seconds=19.104, path=[[Interface\AddOns\WoWFM\Audio\08ecf8396385d37587ab-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey & Rory • The Big Day", seconds=16.239, path=[[Interface\AddOns\WoWFM\Audio\c6527a7df65b248c6329-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • Precisely", seconds=5.525, path=[[Interface\AddOns\WoWFM\Audio\009e7e266241bd1041de-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • Friday", seconds=7.362, path=[[Interface\AddOns\WoWFM\Audio\4af3752d643bff5126b5-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • The Hat", seconds=6.025, path=[[Interface\AddOns\WoWFM\Audio\2a3ec17d32189f4c08fd-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • Canal", seconds=6.571, path=[[Interface\AddOns\WoWFM\Audio\3077998d682fbd925973-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • Rain", seconds=6.467, path=[[Interface\AddOns\WoWFM\Audio\24a943bb93a0854b5b7c-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Lacey • Kindly", seconds=4.933, path=[[Interface\AddOns\WoWFM\Audio\ceba9f5fc575ebc6d462-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • Goodness", seconds=7.677, path=[[Interface\AddOns\WoWFM\Audio\ae6d50b466ef719a3ed0-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • Mother", seconds=6.242, path=[[Interface\AddOns\WoWFM\Audio\bdee2fa5e5b06cabf6dc-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • The Board", seconds=4.188, path=[[Interface\AddOns\WoWFM\Audio\d8858b701d0881fbc45c-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • Sheep", seconds=8.989, path=[[Interface\AddOns\WoWFM\Audio\de373e619c8186eacf1e-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • Last to Know", seconds=7.114, path=[[Interface\AddOns\WoWFM\Audio\a88026b9e1d2dcc2296c-q5.ogg]]})
+table.insert(app.talk[3].chatter, {isBreak=true, talk=true, title="Rory • Goodnight", seconds=7.011, path=[[Interface\AddOns\WoWFM\Audio\967d0397c3c2d672492a-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 01", seconds=5.487, path=[[Interface\AddOns\WoWFM\Audio\6d366de890e3902b1b06-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 02", seconds=5.898, path=[[Interface\AddOns\WoWFM\Audio\12f373ba652515abf484-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 03", seconds=6.134, path=[[Interface\AddOns\WoWFM\Audio\b56c4b6f25584d9f8683-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 04", seconds=5.227, path=[[Interface\AddOns\WoWFM\Audio\5e314899df7380e55e41-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 05", seconds=3.981, path=[[Interface\AddOns\WoWFM\Audio\759977960ab34d0130bd-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 06", seconds=7.055, path=[[Interface\AddOns\WoWFM\Audio\ec66178295d39e318790-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 07", seconds=4.806, path=[[Interface\AddOns\WoWFM\Audio\dde55ddbdb2b4216fec4-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Stormwind Hits • Station ID 08", seconds=5.216, path=[[Interface\AddOns\WoWFM\Audio\4dc57d4b01b15779f6b6-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Sponsor • Lady Merriweather's Boutique", seconds=6.283, path=[[Interface\AddOns\WoWFM\Audio\3dc9c96e7042df3c35f4-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Sponsor • Portraits by Ansel", seconds=8.833, path=[[Interface\AddOns\WoWFM\Audio\e80a00f359880ad0bbd1-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Sponsor • Madame Tilly's Dance Hall", seconds=7.617, path=[[Interface\AddOns\WoWFM\Audio\82213fb69ca849e82b4b-q5.ogg]]})
+table.insert(app.talk[3].ads, {isBreak=true, talk=true, title="Sponsor • Canal Blooms", seconds=6.133, path=[[Interface\AddOns\WoWFM\Audio\7fa74f8497f763895fce-q5.ogg]]})
+app.talk[3].lines["Exalted With Your Ex"] = app.talk[3].lines["Exalted With Your Ex"] or {}
+table.insert(app.talk[3].lines["Exalted With Your Ex"], {seconds=6.470, path=[[Interface\AddOns\WoWFM\Audio\8de10ba6c2ca13efb2e4-q5.ogg]]})
+app.talk[3].lines["Exalted With Your Ex"] = app.talk[3].lines["Exalted With Your Ex"] or {}
+table.insert(app.talk[3].lines["Exalted With Your Ex"], {seconds=5.010, path=[[Interface\AddOns\WoWFM\Audio\b7705dbe54b7c1778690-q5.ogg]]})
+app.talk[3].lines["Exalted With Your Ex"] = app.talk[3].lines["Exalted With Your Ex"] or {}
+table.insert(app.talk[3].lines["Exalted With Your Ex"], {seconds=5.325, path=[[Interface\AddOns\WoWFM\Audio\265542a6ad6ad28b9035-q5.ogg]]})
+app.talk[3].lines["I Walk, She Rides"] = app.talk[3].lines["I Walk, She Rides"] or {}
+table.insert(app.talk[3].lines["I Walk, She Rides"], {seconds=6.693, path=[[Interface\AddOns\WoWFM\Audio\c6322a831224f8ec264e-q5.ogg]]})
+app.talk[3].lines["I Walk, She Rides"] = app.talk[3].lines["I Walk, She Rides"] or {}
+table.insert(app.talk[3].lines["I Walk, She Rides"], {seconds=5.681, path=[[Interface\AddOns\WoWFM\Audio\43d8a844dae58ae6ba37-q5.ogg]]})
+app.talk[3].lines["I Walk, She Rides"] = app.talk[3].lines["I Walk, She Rides"] or {}
+table.insert(app.talk[3].lines["I Walk, She Rides"], {seconds=4.307, path=[[Interface\AddOns\WoWFM\Audio\cceecb138b9883fca7ff-q5.ogg]]})
+app.talk[3].lines["Empty Room"] = app.talk[3].lines["Empty Room"] or {}
+table.insert(app.talk[3].lines["Empty Room"], {seconds=4.169, path=[[Interface\AddOns\WoWFM\Audio\92e71f865fecef4e90de-q5.ogg]]})
+app.talk[3].lines["Empty Room"] = app.talk[3].lines["Empty Room"] or {}
+table.insert(app.talk[3].lines["Empty Room"], {seconds=5.857, path=[[Interface\AddOns\WoWFM\Audio\d308ef0e76cb9735f09b-q5.ogg]]})
+app.talk[3].lines["Empty Room"] = app.talk[3].lines["Empty Room"] or {}
+table.insert(app.talk[3].lines["Empty Room"], {seconds=5.123, path=[[Interface\AddOns\WoWFM\Audio\5bd65e3e8486dedb56dd-q5.ogg]]})
+app.talk[3].lines["Number Six"] = app.talk[3].lines["Number Six"] or {}
+table.insert(app.talk[3].lines["Number Six"], {seconds=4.454, path=[[Interface\AddOns\WoWFM\Audio\5843af6f0c22de2bfdd8-q5.ogg]]})
+app.talk[3].lines["Number Six"] = app.talk[3].lines["Number Six"] or {}
+table.insert(app.talk[3].lines["Number Six"], {seconds=4.928, path=[[Interface\AddOns\WoWFM\Audio\37bac76416512782213b-q5.ogg]]})
+app.talk[3].lines["Number Six"] = app.talk[3].lines["Number Six"] or {}
+table.insert(app.talk[3].lines["Number Six"], {seconds=4.358, path=[[Interface\AddOns\WoWFM\Audio\0f2c44dd36fdfb0633ce-q5.ogg]]})
+app.talk[3].lines["One and Only"] = app.talk[3].lines["One and Only"] or {}
+table.insert(app.talk[3].lines["One and Only"], {seconds=4.967, path=[[Interface\AddOns\WoWFM\Audio\499100c765cfa76edf69-q5.ogg]]})
+app.talk[3].lines["One and Only"] = app.talk[3].lines["One and Only"] or {}
+table.insert(app.talk[3].lines["One and Only"], {seconds=4.425, path=[[Interface\AddOns\WoWFM\Audio\9f47c6de0f5b4a3af3ce-q5.ogg]]})
+app.talk[3].lines["One and Only"] = app.talk[3].lines["One and Only"] or {}
+table.insert(app.talk[3].lines["One and Only"], {seconds=4.938, path=[[Interface\AddOns\WoWFM\Audio\2e5ec359b21e1ad80b95-q5.ogg]]})
+app.talk[3].lines["She Can Have You, I Want My Bags Back"] = app.talk[3].lines["She Can Have You, I Want My Bags Back"] or {}
+table.insert(app.talk[3].lines["She Can Have You, I Want My Bags Back"], {seconds=4.886, path=[[Interface\AddOns\WoWFM\Audio\e5c380e6aca547ef42b5-q5.ogg]]})
+app.talk[3].lines["She Can Have You, I Want My Bags Back"] = app.talk[3].lines["She Can Have You, I Want My Bags Back"] or {}
+table.insert(app.talk[3].lines["She Can Have You, I Want My Bags Back"], {seconds=5.317, path=[[Interface\AddOns\WoWFM\Audio\7a6ec4adbf5646083539-q5.ogg]]})
+app.talk[3].lines["She Can Have You, I Want My Bags Back"] = app.talk[3].lines["She Can Have You, I Want My Bags Back"] or {}
+table.insert(app.talk[3].lines["She Can Have You, I Want My Bags Back"], {seconds=5.052, path=[[Interface\AddOns\WoWFM\Audio\bd57d0e76338cba7d562-q5.ogg]]})
+app.talk[3].lines["You Look Good in Blue"] = app.talk[3].lines["You Look Good in Blue"] or {}
+table.insert(app.talk[3].lines["You Look Good in Blue"], {seconds=8.333, path=[[Interface\AddOns\WoWFM\Audio\dc74ed051b2fcbffb9db-q5.ogg]]})
+app.talk[3].lines["You Look Good in Blue"] = app.talk[3].lines["You Look Good in Blue"] or {}
+table.insert(app.talk[3].lines["You Look Good in Blue"], {seconds=4.690, path=[[Interface\AddOns\WoWFM\Audio\8617ef2f751f76c1d0d1-q5.ogg]]})
+app.talk[3].lines["You Look Good in Blue"] = app.talk[3].lines["You Look Good in Blue"] or {}
+table.insert(app.talk[3].lines["You Look Good in Blue"], {seconds=5.495, path=[[Interface\AddOns\WoWFM\Audio\ea03b694f500f9ecf0ab-q5.ogg]]})
+app.talk[3].lines["I Just Mopped That"] = app.talk[3].lines["I Just Mopped That"] or {}
+table.insert(app.talk[3].lines["I Just Mopped That"], {seconds=5.274, path=[[Interface\AddOns\WoWFM\Audio\743e37717124a4794c17-q5.ogg]]})
+app.talk[3].lines["I Just Mopped That"] = app.talk[3].lines["I Just Mopped That"] or {}
+table.insert(app.talk[3].lines["I Just Mopped That"], {seconds=4.331, path=[[Interface\AddOns\WoWFM\Audio\d99b95b8d0fdcd7ef7b8-q5.ogg]]})
+app.talk[3].lines["I Just Mopped That"] = app.talk[3].lines["I Just Mopped That"] or {}
+table.insert(app.talk[3].lines["I Just Mopped That"], {seconds=4.256, path=[[Interface\AddOns\WoWFM\Audio\ac5e2305336a2ed651cf-q5.ogg]]})
+app.talk[3].lines["Unkillable"] = app.talk[3].lines["Unkillable"] or {}
+table.insert(app.talk[3].lines["Unkillable"], {seconds=3.679, path=[[Interface\AddOns\WoWFM\Audio\931cd695bc9e8f505c58-q5.ogg]]})
+app.talk[3].lines["Unkillable"] = app.talk[3].lines["Unkillable"] or {}
+table.insert(app.talk[3].lines["Unkillable"], {seconds=5.153, path=[[Interface\AddOns\WoWFM\Audio\30bbdd003e8c27a571ab-q5.ogg]]})
+app.talk[3].lines["Unkillable"] = app.talk[3].lines["Unkillable"] or {}
+table.insert(app.talk[3].lines["Unkillable"], {seconds=5.445, path=[[Interface\AddOns\WoWFM\Audio\fe4d66b8fed5d54ca679-q5.ogg]]})
+app.talk[3].lines["Lok’tar, Mom!"] = app.talk[3].lines["Lok’tar, Mom!"] or {}
+table.insert(app.talk[3].lines["Lok’tar, Mom!"], {seconds=5.560, path=[[Interface\AddOns\WoWFM\Audio\77732a7cde1e0ab63d9f-q5.ogg]]})
+app.talk[3].lines["Lok’tar, Mom!"] = app.talk[3].lines["Lok’tar, Mom!"] or {}
+table.insert(app.talk[3].lines["Lok’tar, Mom!"], {seconds=5.404, path=[[Interface\AddOns\WoWFM\Audio\05fbc8d7dcac41e47534-q5.ogg]]})
+app.talk[3].lines["Lok’tar, Mom!"] = app.talk[3].lines["Lok’tar, Mom!"] or {}
+table.insert(app.talk[3].lines["Lok’tar, Mom!"], {seconds=4.594, path=[[Interface\AddOns\WoWFM\Audio\31c32693a70b45927255-q5.ogg]]})
+app.talk[3].lines["Some Assembly Required"] = app.talk[3].lines["Some Assembly Required"] or {}
+table.insert(app.talk[3].lines["Some Assembly Required"], {seconds=5.009, path=[[Interface\AddOns\WoWFM\Audio\ef69e65f42e4fef27218-q5.ogg]]})
+app.talk[3].lines["Some Assembly Required"] = app.talk[3].lines["Some Assembly Required"] or {}
+table.insert(app.talk[3].lines["Some Assembly Required"], {seconds=5.049, path=[[Interface\AddOns\WoWFM\Audio\482a1da1da22a878f4dd-q5.ogg]]})
+app.talk[3].lines["Some Assembly Required"] = app.talk[3].lines["Some Assembly Required"] or {}
+table.insert(app.talk[3].lines["Some Assembly Required"], {seconds=5.426, path=[[Interface\AddOns\WoWFM\Audio\263038e6e945b715597a-q5.ogg]]})
+app.talk[3].lines["I Took the Wrong Zeppelin"] = app.talk[3].lines["I Took the Wrong Zeppelin"] or {}
+table.insert(app.talk[3].lines["I Took the Wrong Zeppelin"], {seconds=6.111, path=[[Interface\AddOns\WoWFM\Audio\9e0cec059ca4478edefd-q5.ogg]]})
+app.talk[3].lines["I Took the Wrong Zeppelin"] = app.talk[3].lines["I Took the Wrong Zeppelin"] or {}
+table.insert(app.talk[3].lines["I Took the Wrong Zeppelin"], {seconds=5.635, path=[[Interface\AddOns\WoWFM\Audio\b23778e84d5d3927ead5-q5.ogg]]})
+app.talk[3].lines["I Took the Wrong Zeppelin"] = app.talk[3].lines["I Took the Wrong Zeppelin"] or {}
+table.insert(app.talk[3].lines["I Took the Wrong Zeppelin"], {seconds=4.550, path=[[Interface\AddOns\WoWFM\Audio\05e2c18a8138982866fc-q5.ogg]]})
+app.talk[3].lines["I'm a Ten in Razor Hill"] = app.talk[3].lines["I'm a Ten in Razor Hill"] or {}
+table.insert(app.talk[3].lines["I'm a Ten in Razor Hill"], {seconds=5.822, path=[[Interface\AddOns\WoWFM\Audio\57b598e376158d68b889-q5.ogg]]})
+app.talk[3].lines["I'm a Ten in Razor Hill"] = app.talk[3].lines["I'm a Ten in Razor Hill"] or {}
+table.insert(app.talk[3].lines["I'm a Ten in Razor Hill"], {seconds=5.233, path=[[Interface\AddOns\WoWFM\Audio\711455fd0440a707710d-q5.ogg]]})
+app.talk[3].lines["I'm a Ten in Razor Hill"] = app.talk[3].lines["I'm a Ten in Razor Hill"] or {}
+table.insert(app.talk[3].lines["I'm a Ten in Razor Hill"], {seconds=5.825, path=[[Interface\AddOns\WoWFM\Audio\602fb530ffa681f59785-q5.ogg]]})
+app.talk[3].lines["Ten Percent More Damage"] = app.talk[3].lines["Ten Percent More Damage"] or {}
+table.insert(app.talk[3].lines["Ten Percent More Damage"], {seconds=6.388, path=[[Interface\AddOns\WoWFM\Audio\b003c437b877de97a41e-q5.ogg]]})
+app.talk[3].lines["Ten Percent More Damage"] = app.talk[3].lines["Ten Percent More Damage"] or {}
+table.insert(app.talk[3].lines["Ten Percent More Damage"], {seconds=4.278, path=[[Interface\AddOns\WoWFM\Audio\2036c949694ec0c46852-q5.ogg]]})
+app.talk[3].lines["Ten Percent More Damage"] = app.talk[3].lines["Ten Percent More Damage"] or {}
+table.insert(app.talk[3].lines["Ten Percent More Damage"], {seconds=4.470, path=[[Interface\AddOns\WoWFM\Audio\2d0fe4993e5ae9389d0a-q5.ogg]]})
+app.talk[3].lines["Who's Got Metzen?"] = app.talk[3].lines["Who's Got Metzen?"] or {}
+table.insert(app.talk[3].lines["Who's Got Metzen?"], {seconds=3.984, path=[[Interface\AddOns\WoWFM\Audio\33626f7850feef888373-q5.ogg]]})
+app.talk[3].lines["Who's Got Metzen?"] = app.talk[3].lines["Who's Got Metzen?"] or {}
+table.insert(app.talk[3].lines["Who's Got Metzen?"], {seconds=7.151, path=[[Interface\AddOns\WoWFM\Audio\f3d239f5f8fbd1ea15ef-q5.ogg]]})
+app.talk[3].lines["Who's Got Metzen?"] = app.talk[3].lines["Who's Got Metzen?"] or {}
+table.insert(app.talk[3].lines["Who's Got Metzen?"], {seconds=4.991, path=[[Interface\AddOns\WoWFM\Audio\6ae6c5bc831086788046-q5.ogg]]})
+app.talk[3].lines["I'm Not Coming Home"] = app.talk[3].lines["I'm Not Coming Home"] or {}
+table.insert(app.talk[3].lines["I'm Not Coming Home"], {seconds=5.217, path=[[Interface\AddOns\WoWFM\Audio\b823a9bb9f062ffce361-q5.ogg]]})
+app.talk[3].lines["I'm Not Coming Home"] = app.talk[3].lines["I'm Not Coming Home"] or {}
+table.insert(app.talk[3].lines["I'm Not Coming Home"], {seconds=4.082, path=[[Interface\AddOns\WoWFM\Audio\b91b29c59ce1999fdf43-q5.ogg]]})
+app.talk[3].lines["I'm Not Coming Home"] = app.talk[3].lines["I'm Not Coming Home"] or {}
+table.insert(app.talk[3].lines["I'm Not Coming Home"], {seconds=4.411, path=[[Interface\AddOns\WoWFM\Audio\7e684d5dca4cd8358a54-q5.ogg]]})
+app.talk[3].lines["I Only Wear Purples"] = app.talk[3].lines["I Only Wear Purples"] or {}
+table.insert(app.talk[3].lines["I Only Wear Purples"], {seconds=5.263, path=[[Interface\AddOns\WoWFM\Audio\1539df51cb1c84dd36ce-q5.ogg]]})
+app.talk[3].lines["I Only Wear Purples"] = app.talk[3].lines["I Only Wear Purples"] or {}
+table.insert(app.talk[3].lines["I Only Wear Purples"], {seconds=4.633, path=[[Interface\AddOns\WoWFM\Audio\993d63769922bbabd188-q5.ogg]]})
+app.talk[3].lines["I Only Wear Purples"] = app.talk[3].lines["I Only Wear Purples"] or {}
+table.insert(app.talk[3].lines["I Only Wear Purples"], {seconds=5.850, path=[[Interface\AddOns\WoWFM\Audio\5e0ea6a64259ac7f5866-q5.ogg]]})
+app.talk[3].lines["My Daddy Says We're Going Home"] = app.talk[3].lines["My Daddy Says We're Going Home"] or {}
+table.insert(app.talk[3].lines["My Daddy Says We're Going Home"], {seconds=6.677, path=[[Interface\AddOns\WoWFM\Audio\a980d242988edaee9573-q5.ogg]]})
+app.talk[3].lines["My Daddy Says We're Going Home"] = app.talk[3].lines["My Daddy Says We're Going Home"] or {}
+table.insert(app.talk[3].lines["My Daddy Says We're Going Home"], {seconds=4.605, path=[[Interface\AddOns\WoWFM\Audio\1a9106e8ef349bf5533c-q5.ogg]]})
+app.talk[3].lines["My Daddy Says We're Going Home"] = app.talk[3].lines["My Daddy Says We're Going Home"] or {}
+table.insert(app.talk[3].lines["My Daddy Says We're Going Home"], {seconds=4.793, path=[[Interface\AddOns\WoWFM\Audio\c3095997c1b45bbb8041-q5.ogg]]})
+app.talk[3].backs["Exalted With Your Ex"] = app.talk[3].backs["Exalted With Your Ex"] or {}
+table.insert(app.talk[3].backs["Exalted With Your Ex"], {isBreak=true, talk=true, title="Back-announce • Exalted With Your Ex", seconds=5.414, path=[[Interface\AddOns\WoWFM\Audio\df7688205f009218a964-q5.ogg]]})
+app.talk[3].backs["I Walk, She Rides"] = app.talk[3].backs["I Walk, She Rides"] or {}
+table.insert(app.talk[3].backs["I Walk, She Rides"], {isBreak=true, talk=true, title="Back-announce • I Walk, She Rides", seconds=6.808, path=[[Interface\AddOns\WoWFM\Audio\c8d8b385e654eb7c5092-q5.ogg]]})
+app.talk[3].backs["Empty Room"] = app.talk[3].backs["Empty Room"] or {}
+table.insert(app.talk[3].backs["Empty Room"], {isBreak=true, talk=true, title="Back-announce • Empty Room", seconds=4.505, path=[[Interface\AddOns\WoWFM\Audio\6b99c512d4c031966aa5-q5.ogg]]})
+app.talk[3].backs["Number Six"] = app.talk[3].backs["Number Six"] or {}
+table.insert(app.talk[3].backs["Number Six"], {isBreak=true, talk=true, title="Back-announce • Number Six", seconds=5.685, path=[[Interface\AddOns\WoWFM\Audio\24c0c150374078eeb4ac-q5.ogg]]})
+app.talk[3].backs["One and Only"] = app.talk[3].backs["One and Only"] or {}
+table.insert(app.talk[3].backs["One and Only"], {isBreak=true, talk=true, title="Back-announce • One and Only", seconds=4.622, path=[[Interface\AddOns\WoWFM\Audio\539ac1ea20ab8394135a-q5.ogg]]})
+app.talk[3].backs["She Can Have You, I Want My Bags Back"] = app.talk[3].backs["She Can Have You, I Want My Bags Back"] or {}
+table.insert(app.talk[3].backs["She Can Have You, I Want My Bags Back"], {isBreak=true, talk=true, title="Back-announce • She Can Have You, I Want My Bags Back", seconds=6.188, path=[[Interface\AddOns\WoWFM\Audio\575f8f43a2b243932440-q5.ogg]]})
+app.talk[3].backs["You Look Good in Blue"] = app.talk[3].backs["You Look Good in Blue"] or {}
+table.insert(app.talk[3].backs["You Look Good in Blue"], {isBreak=true, talk=true, title="Back-announce • You Look Good in Blue", seconds=4.535, path=[[Interface\AddOns\WoWFM\Audio\13a3d01fb879641aa404-q5.ogg]]})
+app.talk[3].backs["I Just Mopped That"] = app.talk[3].backs["I Just Mopped That"] or {}
+table.insert(app.talk[3].backs["I Just Mopped That"], {isBreak=true, talk=true, title="Back-announce • I Just Mopped That", seconds=5.536, path=[[Interface\AddOns\WoWFM\Audio\078872303c635bb3485e-q5.ogg]]})
+app.talk[3].backs["Unkillable"] = app.talk[3].backs["Unkillable"] or {}
+table.insert(app.talk[3].backs["Unkillable"], {isBreak=true, talk=true, title="Back-announce • Unkillable", seconds=3.784, path=[[Interface\AddOns\WoWFM\Audio\6a08399309772808a322-q5.ogg]]})
+app.talk[3].backs["Lok’tar, Mom!"] = app.talk[3].backs["Lok’tar, Mom!"] or {}
+table.insert(app.talk[3].backs["Lok’tar, Mom!"], {isBreak=true, talk=true, title="Back-announce • Lok’tar, Mom!", seconds=4.822, path=[[Interface\AddOns\WoWFM\Audio\f9f984cba3b47f20edcf-q5.ogg]]})
+app.talk[3].backs["Some Assembly Required"] = app.talk[3].backs["Some Assembly Required"] or {}
+table.insert(app.talk[3].backs["Some Assembly Required"], {isBreak=true, talk=true, title="Back-announce • Some Assembly Required", seconds=5.880, path=[[Interface\AddOns\WoWFM\Audio\052f8c81897e337f5824-q5.ogg]]})
+app.talk[3].backs["I Took the Wrong Zeppelin"] = app.talk[3].backs["I Took the Wrong Zeppelin"] or {}
+table.insert(app.talk[3].backs["I Took the Wrong Zeppelin"], {isBreak=true, talk=true, title="Back-announce • I Took the Wrong Zeppelin", seconds=6.302, path=[[Interface\AddOns\WoWFM\Audio\9e6a8b855f1b6e0ea8be-q5.ogg]]})
+app.talk[3].backs["I'm a Ten in Razor Hill"] = app.talk[3].backs["I'm a Ten in Razor Hill"] or {}
+table.insert(app.talk[3].backs["I'm a Ten in Razor Hill"], {isBreak=true, talk=true, title="Back-announce • I'm a Ten in Razor Hill", seconds=5.420, path=[[Interface\AddOns\WoWFM\Audio\cac15314feb84bb06d8e-q5.ogg]]})
+app.talk[3].backs["Ten Percent More Damage"] = app.talk[3].backs["Ten Percent More Damage"] or {}
+table.insert(app.talk[3].backs["Ten Percent More Damage"], {isBreak=true, talk=true, title="Back-announce • Ten Percent More Damage", seconds=5.622, path=[[Interface\AddOns\WoWFM\Audio\121584e339ea555f094d-q5.ogg]]})
+app.talk[3].backs["Who's Got Metzen?"] = app.talk[3].backs["Who's Got Metzen?"] or {}
+table.insert(app.talk[3].backs["Who's Got Metzen?"], {isBreak=true, talk=true, title="Back-announce • Who's Got Metzen?", seconds=5.442, path=[[Interface\AddOns\WoWFM\Audio\5f5680620c11666261fc-q5.ogg]]})
+app.talk[3].backs["I'm Not Coming Home"] = app.talk[3].backs["I'm Not Coming Home"] or {}
+table.insert(app.talk[3].backs["I'm Not Coming Home"], {isBreak=true, talk=true, title="Back-announce • I'm Not Coming Home", seconds=4.643, path=[[Interface\AddOns\WoWFM\Audio\9976681202929401a6d9-q5.ogg]]})
+app.talk[3].backs["I Only Wear Purples"] = app.talk[3].backs["I Only Wear Purples"] or {}
+table.insert(app.talk[3].backs["I Only Wear Purples"], {isBreak=true, talk=true, title="Back-announce • I Only Wear Purples", seconds=5.294, path=[[Interface\AddOns\WoWFM\Audio\a961589db36edb16ce92-q5.ogg]]})
+app.talk[3].backs["My Daddy Says We're Going Home"] = app.talk[3].backs["My Daddy Says We're Going Home"] or {}
+table.insert(app.talk[3].backs["My Daddy Says We're Going Home"], {isBreak=true, talk=true, title="Back-announce • My Daddy Says We're Going Home", seconds=5.687, path=[[Interface\AddOns\WoWFM\Audio\dbe59663111dc5750c3c-q5.ogg]]})

@@ -223,9 +223,10 @@ end
 for id,talk in pairs(app.talk or {}) do
     local station=app.stations[id]
     if station then
-        for _,pool in ipairs({talk.chatter,talk.ads}) do
-            for _,spot in ipairs(pool or {}) do table.insert(station.breaks,spot) end
-        end
+        -- Booth talk can follow an opener; station IDs and ads open breaks.
+        for _,spot in ipairs(talk.chatter or {}) do spot.booth=true table.insert(station.breaks,spot) end
+        for _,spot in ipairs(talk.ads or {}) do spot.opener=true table.insert(station.breaks,spot) end
+        station.openers=talk.ads
         for _,track in ipairs(station.tracks) do
             local backs=talk.backs and talk.backs[track.title]
             if backs and not track.episode then track.backs=backs end
@@ -715,6 +716,30 @@ local function backAnnounce(id,ended,spot,action)
         end
     end
 end
+-- The break clock: an ID or ad always hands off to the booth, and about one
+-- booth break in five opens with an ID or ad first. Never with DJ talk off,
+-- in a mix, a story or a pass that is about to end.
+local function pairing(id,action)
+    return not (action or app.mix or app.story or app.db.dj=="off")
+end
+local function nextBooth(id)
+    local cursor
+    for _=1,#app.stations[id].breaks do
+        local spot,index,pos=nextSpot(id,cursor)
+        if not spot then return end
+        if spot.booth then return spot,index end
+        cursor=pos or index
+    end
+end
+local function openerFor(id)
+    local openers=app.stations[id].openers
+    if not openers or #openers==0 or math.random(5)~=1 then return end
+    local start=math.random(#openers)
+    for n=0,#openers-1 do
+        local spot=openers[(start+n-1)%#openers+1]
+        if available(spot) then return spot end
+    end
+end
 local function schedule(id)
     endAfter(app.track.follow and app.track.intro or app.track.seconds,function()
         if app.track.follow then
@@ -728,6 +753,14 @@ local function schedule(id)
         end
         if app.sleep=="end" then return app.tune(id,false) end
         if app.followUp and followNext() then return end
+        local pair=app.pair
+        app.pair=nil
+        if pair and pair.after==app.track then
+            stop()
+            if startVersion(pair.spot) then schedule(id) else advance() end
+            app.refresh()
+            return
+        end
         local action=app.afterSolo(id)
         local spot,index=app.upcomingBreak(id)
         if action then
@@ -747,6 +780,16 @@ local function schedule(id)
             app.refresh()
             return
         end
+        local opener=spot and spot.booth and pairing(id,action) and openerFor(id)
+        if opener and startVersion(opener) then
+            played(id,index,true)
+            app.db.lastBreak=app.db.lastBreak or {}
+            app.db.lastBreak[id]=index
+            app.pair={after=app.track,spot=spot}
+            schedule(id)
+            app.refresh()
+            return
+        end
         -- Each failed attempt rules out one more path in this rotation.
         while spot and not startVersion(spot) do
             played(id,index,true)
@@ -756,6 +799,13 @@ local function schedule(id)
             played(id,index,true)
             app.db.lastBreak=app.db.lastBreak or {}
             app.db.lastBreak[id]=index
+            if spot.opener and pairing(id,action) then
+                local booth,boothIndex=nextBooth(id)
+                if booth then
+                    played(id,boothIndex,true)
+                    app.pair={after=app.track,spot=booth}
+                end
+            end
             schedule(id)
         else
             advance()
