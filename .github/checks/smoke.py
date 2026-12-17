@@ -533,8 +533,9 @@ talk.callback()
 assert(not app.track and not app.on)
 login.scripts.OnEvent()
 cmd('1')
--- Booty Bay has spoken lines now, so a song can resume on its uncut record.
-assert(app.track==(app.stations[1].tracks[6].clean or app.stations[1].tracks[6]))
+-- Booty Bay has spoken lines now, so the song can come back as any of its
+-- versions; which one depends on the random roll.
+assert(app.track and app.track.title==app.stations[1].tracks[6].title and not app.track.isBreak)
 cmd('power')
 cmd('guide')
 compactControl.scripts.OnClick()
