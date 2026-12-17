@@ -3,6 +3,19 @@ from lupa.lua51 import LuaRuntime
 from pathlib import Path
 lua=LuaRuntime()
 lua.execute("""
+-- Lua 5.1's math.random uses the C library, which rolls differently on Windows
+-- and Linux. A small generator of our own makes every run roll the same.
+do
+ local state=12345
+ function math.randomseed(seed) state=math.floor(seed or 0)%2147483647 if state<=0 then state=state+2147483646 end end
+ function math.random(m,n)
+  state=(state*16807)%2147483647
+  local r=(state-1)/2147483646
+  if not m then return r end
+  if not n then m,n=1,m end
+  return m+math.floor(r*(n-m+1))
+ end
+end
 app, UISpecialFrames, SlashCmdList = {}, {}, {}
 local methods = {}
 version=16001
@@ -676,9 +689,9 @@ breaks.set(nil,'off')
 cmd('dj always')
 app.db.lastPlayed[1]=nil
 local first=app.stations[1].tracks[1]
--- These checks are about the record's own intro, so set its spoken lines aside.
-local firstLines=first.lines
-first.lines=nil
+-- These checks are about the record's own intro, so set its spoken lines and back-announces aside.
+local firstLines,firstBacks=first.lines,first.backs
+first.lines,first.backs=nil,nil
 app.db.altNext[first.path]=true
 cmd('1')
 local interrupted=timer
@@ -694,7 +707,7 @@ first.alternate.path='bad'
 cmd('1')
 assert(app.track==first)
 first.alternate.path=savedPath
-first.lines=firstLines
+first.lines,first.backs=firstLines,firstBacks
 cmd('power')
 app.db.lastPlayed[1]=nil
 app.db.altNext[first.path]=true
@@ -1446,9 +1459,9 @@ do
  app.db.dj="always"
  local song=app.stations[1].tracks[1]
  app.db.altNext[song.path]=false
- -- The countdown is for the record's own intro, so set its spoken lines aside.
- local songLines=song.lines
- song.lines=nil
+ -- The countdown is for the record's own intro, so set its spoken lines and back-announces aside.
+ local songLines,songBacks=song.lines,song.backs
+ song.lines,song.backs=nil,nil
  title.fitLimit=10
  app.tune(1,true,1)
  cmd("mini")
@@ -1552,7 +1565,7 @@ do
  assert(mode.text=='OFF' and elapsed.text=="" and not miniFill.visible and not miniRail.visible)
  GameTooltip:Hide()
  app.db.dj=previousDJ
- song.lines=songLines
+ song.lines,song.backs=songLines,songBacks
 end
 -- Follow a broadcast while the receiver is hidden. Hover must never consume audio.
 do
@@ -1682,9 +1695,9 @@ end
 app.db.lastPlayed[3]=nil
 local only=app.stations[3].tracks[1]
 -- These checks follow the record's own versions, so Stormwind's first song keeps its
--- spoken lines aside everywhere except the song-count loop.
-local onlyLines=only.lines
-only.lines=nil
+-- spoken lines and back-announces aside everywhere except the song-count loop.
+local onlyLines,onlyBacks=only.lines,only.backs
+only.lines,only.backs=nil,nil
 app.stations[3].tracks={only}
 app.db.altNext[only.path]=true
 unavailable[only.clean.path]=true
@@ -1876,7 +1889,7 @@ do
  cmd("power")
  app.db.dj="always"
  local tested,plain=0,0
- only.lines=onlyLines
+ only.lines,only.backs=onlyLines,onlyBacks
  app.stations[3].tracks=songs
  for id,station in ipairs(app.stations) do
   if station.band=="FM" then
@@ -1908,7 +1921,7 @@ do
  -- Booty Bay's 8 introduced and 7 plain songs moved to mixed talk on 2026-12-16.
  -- Stormwind's 4 introduced and 14 plain songs followed the same day.
  assert(tested==88-20-16-8 and plain==70-9-7-14)
- only.lines=nil
+ only.lines,only.backs=nil,nil
  app.stations[3].tracks={only}
  cmd("power")
  prefs.storyClock.set(nil,true)
