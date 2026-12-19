@@ -160,7 +160,7 @@ function app.setSleep(value)
 end
 
 local function stop(continuing)
-    if not continuing then app.followUp=nil end
+    if not continuing then app.broadcast,app.followUp=nil,nil end
     if not continuing and app.sleep=="end" then clearSleep() end
     if app.story then app.db.storyHome=nil end
     app.story=nil
@@ -458,7 +458,129 @@ local function preferred(track, starting)
     if available(track.clean) then return track.clean end
 end
 
+-- The server clock locates a whole recording. The listener then follows
+-- its successors, never seeking into audio or cutting a song at midnight.
+-- A block contains complete passes and every break once. Its duration is
+-- invariant under shuffling, so joining needs only the current block.
+local clocks={}
+local function clockFor(id)
+    if clocks[id] then return clocks[id] end
+    local station=app.stations[id]
+    local n,b=#station.tracks,#station.breaks
+    if n==0 then return end
+    local passes=math.max(1,math.floor(3*b/n+.5))
+    local clock={passes={},spots={},length=0,longest=0}
+    local function add(list,item,version)
+        local ms=math.floor(version.seconds*1000+.5)
+        list[#list+1]={item=item,version=version,ms=ms}
+        clock.length=clock.length+ms
+        clock.longest=math.max(clock.longest,ms)
+    end
+    for p=1,passes do
+        local list={}
+        clock.passes[p]=list
+        for i,t in ipairs(station.tracks) do
+            local v=t
+            if t.lines then
+                local k=(p+i)%(#t.lines+1)
+                v=t.lines[k] or t.plain
+            elseif t.clean then
+                local k=(p+i)%3
+                v=k==0 and t.clean or k==1 and t.alternate or t
+            end
+            add(list,t,v)
+        end
+    end
+    for _,spot in ipairs(station.breaks) do add(clock.spots,spot,spot) end
+    clock.count=passes*n+b
+    clocks[id]=clock
+    return clock
+end
+
+local function blockFor(clock,id,number)
+    if clock.number==number then return clock.block end
+    -- Private integer PRNG. Never seed WoW's global random stream or use
+    -- the local decks, settings or listening history to decide airtime.
+    local seed=(number*clock.length+id*104729)%2147483646+1
+    local function shuffle(list)
+        local copy={}
+        for i,value in ipairs(list) do
+            seed=seed*16807%2147483647
+            local j=seed%i+1
+            copy[i]=copy[j]
+            copy[j]=value
+        end
+        return copy
+    end
+    local block,spots={},shuffle(clock.spots)
+    local n,done,spot=clock.count-#spots,0,1
+    local last
+    for _,list in ipairs(clock.passes) do
+        local passOrder=shuffle(list)
+        if last and #list>1 and passOrder[1].item==last then
+            passOrder[1],passOrder[2]=passOrder[2],passOrder[1]
+        end
+        for _,entry in ipairs(passOrder) do
+            block[#block+1]=entry
+            last=entry.item
+            done=done+1
+            if done*#spots>=spot*n then
+                block[#block+1]=spots[spot]
+                spot=spot+1
+            end
+        end
+    end
+    clock.number,clock.block=number,block
+    return block
+end
+
+local function broadcastAt(id,ms)
+    local clock=clockFor(id)
+    if not clock or clock.length<=0 then return end
+    local number=math.floor(ms/clock.length)
+    local at=number*clock.length
+    for _,entry in ipairs(blockFor(clock,id,number)) do
+        local finish=at+entry.ms
+        if ms<finish then
+            local version=entry.version
+            -- A separate spoken lead has already handed off to the song.
+            if version.follow and ms-at>=math.floor(version.intro*1000+.5) then version=version.follow end
+            return {id=id,item=entry.item,version=version,start=at,finish=finish}
+        end
+        at=finish
+    end
+end
+
+function app.sharedTime()
+    if app.db.localOnly or not GetServerTime then return end
+    local now=GetServerTime()
+    if now and now>0 then return now*1000 end
+end
+
+local function onAir(id)
+    local now=app.sharedTime()
+    if now then return broadcastAt(id,now) end
+end
+
+local function nextBroadcast()
+    local current=app.broadcast
+    if not current then return end
+    local now=app.sharedTime() or current.finish
+    -- Ignore normal frame delays. After a long suspension or a device
+    -- restart, rejoin on a boundary instead of falling further behind.
+    if now-current.finish>clocks[current.id].longest then return broadcastAt(current.id,now) end
+    return broadcastAt(current.id,current.finish)
+end
+
 function app.preview(id)
+    local entry
+    if app.broadcast and app.broadcast.id==id then
+        entry=nextBroadcast()
+        if entry and entry.item.isBreak then entry=broadcastAt(id,entry.finish) end
+    elseif not (app.track and app.db.station==id) then
+        entry=onAir(id)
+    end
+    if entry then return entry.item,entry.version end
     local list = app.stations[id].tracks
     local index = nextIndex(id)
     for _=1,#list do
@@ -496,7 +618,7 @@ end
 function app.setAfterPass(value)
     app.db.afterPass=value
     pass=nil
-    if not app.story and not app.mix and app.track and not app.track.isBreak then
+    if not app.broadcast and not app.story and not app.mix and app.track and not app.track.isBreak then
         stayLocal=nil
         markSong(app.db.station,app.track.title)
     end
@@ -509,6 +631,7 @@ function app.setSolo(value)
 end
 
 function app.afterSolo(id)
+    if app.broadcast then return end
     if app.mix or app.story or stayLocal or app.db.station~=id
         or not app.track or app.track.isBreak then return end
     local s=app.stations[id]
@@ -553,6 +676,12 @@ local function nextSpot(id,after)
 end
 
 function app.upcomingBreak(id)
+    if app.broadcast then
+        if app.broadcast.id~=id then return end
+        local entry=nextBroadcast()
+        if entry and entry.item.isBreak then return entry.item end
+        return
+    end
     if app.story then return end
     if app.db.noBreaks or app.db.station~=id or not app.track or app.track.isBreak then return end
     local action=app.afterSolo(id)
@@ -740,6 +869,15 @@ local function openerFor(id)
         if available(spot) then return spot end
     end
 end
+local playBroadcast
+local function advanceBroadcast(skip)
+    local entry=nextBroadcast()
+    entry.skipped=skip or app.broadcast.skipped
+    stop()
+    playBroadcast(entry)
+    app.refresh()
+end
+
 local function schedule(id)
     endAfter(app.track.follow and app.track.intro or app.track.seconds,function()
         if app.track.follow then
@@ -747,12 +885,14 @@ local function schedule(id)
             stop(true)
             if startVersion(link,link.follow) then schedule(id)
             elseif app.sleep=="end" then return app.tune(id,false)
+            elseif app.broadcast then return advanceBroadcast()
             else app.followUp=nil advance() end
             app.refresh()
             return
         end
         if app.sleep=="end" then return app.tune(id,false) end
         if app.followUp and followNext() then return end
+        if app.broadcast then return advanceBroadcast() end
         local pair=app.pair
         app.pair=nil
         if pair and pair.after==app.track then
@@ -812,6 +952,21 @@ local function schedule(id)
         end
         app.refresh()
     end)
+end
+
+playBroadcast=function(entry)
+    local id=entry.id
+    -- Skip a missing local file without changing the shared running order.
+    for attempt=1,clocks[id].count do
+        if startVersion(entry.item,entry.version)
+            or (entry.version.follow and startVersion(entry.item,entry.version.follow)) then
+            app.broadcast=entry
+            schedule(id)
+            return
+        end
+        entry=broadcastAt(id,entry.finish)
+    end
+    app.problem="Check audio files or sound settings"
 end
 
 play=function(request)
@@ -909,6 +1064,7 @@ function app.startMix(selection)
     local id=app.db.station
     local keep=not app.story and ids[id] and app.track and not app.track.isBreak
     local home=app.mix and app.mix.home or app.story and app.story.home or id
+    app.broadcast=nil
     if not keep then stop() end
     failed={}
     app.on=true
@@ -994,20 +1150,46 @@ function app.tune(id, power, request)
     if not power then clearSleep() end
     if app.story and not power then id=app.story.home end
     if app.mix and not power then id=app.mix.home end
+    local entry=power and not request and onAir(id)
     if not request and not app.story and app.on and power and app.db.station == id and app.track then
-        if app.mix then app.mix=nil stayLocal=true app.refresh() end
-        return
+        if entry and app.broadcast and app.broadcast.start==entry.start then
+            if app.broadcast.skipped then app.broadcast.skipped=nil app.refresh() end
+            return
+        end
+        if not entry and not app.broadcast then
+            if app.mix then app.mix=nil stayLocal=true app.refresh() end
+            return
+        end
     end
     stayLocal,pass=nil,nil
-    app.mix=nil
+    app.mix,app.pair=nil,nil
     stop()
     failed={}
     app.db.station, app.on = id, power
     if power then
         if app.db.click then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856, "SFX") end
-        play(request)
+        if entry then playBroadcast(entry) else play(request) end
     end
     app.refresh()
+end
+
+function app.isLive()
+    return app.broadcast~=nil and not app.broadcast.skipped and not app.db.localOnly
+end
+
+function app.goLive()
+    if app.isLive() or not GetServerTime or GetServerTime()<=0 then return end
+    app.db.localOnly=false
+    app.tune(app.db.station,true)
+end
+
+function app.setShared(value)
+    app.db.localOnly=not value
+    if app.on and not app.mix and not app.story and not app.followUp then
+        app.tune(app.db.station,true)
+    else
+        app.refresh()
+    end
 end
 
 local function requestLocal(id,item,version)
@@ -1162,6 +1344,7 @@ function app.nextTrack()
     if app.followUp and followNext() then return end
     if not app.on or (not app.mix and app.track and not app.track.isBreak and #app.stations[app.db.station].tracks < 2) then return end
     local id=app.db.station
+    if app.broadcast then return advanceBroadcast(true) end
     local action=app.afterSolo(id)
     if action then
         finishPass(id,action,true)

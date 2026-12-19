@@ -42,7 +42,7 @@ def check(package, checkout, tag=None):
         if sorted(modules)!=sorted(p[6:] for p in names if p=='LICENSE' or p.endswith('.lua')):
             raise ValueError('TOC must load each packaged Lua file once')
         print(versions[0],len(names),'files checked in a clean install',flush=True)
-        for script, args in [('smoke.py',[]),('test_volume.py',[package])]:
+        for script, args in [('smoke.py',[]),('test_broadcast.py',[]),('test_volume.py',[package])]:
             subprocess.run([sys.executable,checks/script,*args],cwd=addons,check=True)
 
 

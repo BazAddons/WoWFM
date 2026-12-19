@@ -166,7 +166,7 @@ local function describe(row,i,draft)
     local current=app.db.station==i and app.track
     local track,version=app.preview(i)
     local solo=app.soloHint(i)
-    if current then programLine("On air",current,current) end
+    if current then programLine(app.isLive() and "Live" or "On air",current,current) end
     if app.db.station==i and app.problem then
         GameTooltip:AddLine(app.problem,1,.50,.25)
     elseif current and app.sleep=="end" then
@@ -176,13 +176,13 @@ local function describe(row,i,draft)
         local unitName=app.story.catalog==app.series and "episode" or "chapter"
         if nextChapter then programLine("Next "..unitName,nextChapter.item,nextChapter.item)
         else GameTooltip:AddLine("Final "..unitName,1,.82,0) end
-        GameTooltip:AddLine("Click to return to local rotation.",1,.82,0)
+        GameTooltip:AddLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to return to local rotation.",1,.82,0)
     elseif current and app.mix then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
         local song,mixVersion,id=app.mixNext()
         if song then programLine("Mix • "..app.stations[id].name,song,mixVersion) end
-        GameTooltip:AddLine("Click to stay on this station",1,.82,0)
+        GameTooltip:AddLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to stay on this station",1,.82,0)
     elseif solo then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
@@ -1048,7 +1048,8 @@ function app.createGuide(parent)
             end
             return
         end
-        header:SetText("Stations")
+        local shared=app.sharedTime()
+        header:SetText(shared and "Live stations" or "Stations")
         if app.mix then mixButton:LockHighlight() else mixButton:UnlockHighlight() end
         for i,row in ipairs(rows) do
             row.genre:SetText(app.stations[i].genre)
@@ -1061,7 +1062,8 @@ function app.createGuide(parent)
                 row.program:SetTextColor(1,.5,.25)
             else
                 local caption=track and guideTitle(row,track)
-                row.program:SetText(caption and ((current and "Now • " or "Next • ")..caption) or "Off air")
+                local prefix=shared and (not current or app.isLive()) and "Live • " or current and "Now • " or "Next • "
+                row.program:SetText(caption and (prefix..caption) or "Off air")
                 if current then row.program:SetTextColor(1,.82,0)
                 else row.program:SetTextColor(.90,.80,.64) end
                 if caption and row.program:IsTruncated() then
@@ -1125,7 +1127,16 @@ function app.createGuide(parent)
         refreshContent()
         if guide:IsShown() then strip() end
     end
-    guide:SetScript("OnShow",function() place() changeView(nil) end)
+    guide:SetScript("OnShow",function()
+        place()
+        changeView(nil)
+        local last
+        guide:SetScript("OnUpdate",function()
+            if station or draft then return end
+            local now=app.sharedTime()
+            if now and now~=last then last=now guide.Refresh() end
+        end)
+    end)
     guide:SetScript("OnHide",function()
         search:ClearFocus()
         guide:SetScript("OnUpdate",nil)

@@ -204,7 +204,7 @@ function app.copper(frame, compact, plain)
         for _, part in ipairs(parts) do part:Hide() end
         return false
     end
-    return parts
+    return parts, o
 end
 
 -- The upright bronze divider between the bar's buttons on the character

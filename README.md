@@ -6,6 +6,12 @@ WoW FM has 102 songs, 24 talk episodes and eight stations. Click the Studio bar 
 
 Type `/wowfm` to open the receiver. Pick a station, use Mix to shuffle across presets, or explore the guide for stories and talk shows. Close the panel to keep listening. Use the power button to stop and restore game music.
 
+## Shared stations
+
+Presets follow a common schedule by default. WoW FM uses server time and the station number to shuffle complete rotations with scheduled DJ introductions and breaks. Everyone with the same library hears the same sequence. Tuning starts the current recording immediately from the beginning, so listeners can hear different parts of the broadcast. No streaming, extra audio or waiting for the next song.
+
+The compact radio lights up **LIVE** in red during shared playback. Click the dim light to turn shared playback on and join the displayed station. Skipping moves ahead in the sequence. Select the preset again to rejoin the scheduled program. Mix, stories, replays and individual requests are personal. Turn off **Follow shared station schedule** in Playback for local shuffle, DJ and break preferences.
+
 ## Installation
 
 Extract the packaged WoWFM folder into Interface/AddOns with the game closed. The file WoWFM.toc belongs immediately inside WoWFM. This edition includes its audio. No streaming service or separate player is needed.

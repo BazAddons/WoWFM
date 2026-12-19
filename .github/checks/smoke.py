@@ -110,7 +110,11 @@ function methods:RegisterForClicks(left,right)
  end
  if right=="RightButtonUp" and (self.width==240 or self.width==276) then table.insert(displays,self) end
 end
-function methods:SetScript(k,f) self.scripts[k]=f end
+function methods:SetClampedToScreen(value) self.clamped=value end
+function methods:SetScript(k,f)
+ self.scripts[k]=f
+ if captureDrag and k=="OnUpdate" then dragDriver=self end
+end
 -- Like the game: a hook runs after whatever handler is there, now or later set.
 function methods:HookScript(k,f)
  local old=self.scripts[k]
@@ -2655,5 +2659,213 @@ function PlayMusic() return false end
 assert(not app.playBreak(1,1))
 assert(stops==3 and levels.Sound_MusicVolume=="0.888" and levels.Sound_MasterVolume=="0.72")
 print("Volume passed for standby, zero, wheel, failed routes, station changes, restoration and logout")
+""")
+lua.execute("""
+-- Real 3024 x 1964 Forever diagnostic. Geometry below emulates the client
+-- frame API and native screen clamp, not the addon's choice of snap edge.
+local cmd,bar,readout=SlashCmdList.WOWFM,WoWFMCompact,displays[2]
+cmd("studio")
+cmd("")
+local width,height=3024,1964
+local scale=0.63999998569489
+local parentW,parentH=1847.6578369141,1160.8961181641
+local leftEnd,rightStart,cutout=1327,1697,64
+local mx,my=0,0
+local function near(a,b)
+ assert(math.abs(a-b)<.001,a.." vs "..b)
+end
+function GetPhysicalScreenSize() return width,height end
+function GetCursorPosition() return mx,my end
+PixelUtil={GetPixelToUIUnitFactor=function() return 768/height end}
+C_UI={
+ DoesAnyDisplayHaveNotch=function() return true end,
+ ShouldUIParentAvoidNotch=function() return true end,
+ GetTopLeftNotchSafeRegion=function() return 0,leftEnd,0,cutout end,
+ GetTopRightNotchSafeRegion=function() return rightStart,width,0,cutout end,
+}
+UIParent:SetScale(scale)
+UIParent:SetSize(parentW,parentH)
+function UIParent:GetRect() return 0,0,self.width,self.height end
+function UIParent:GetTop() return self.height end
+function UIParent:GetCenter() return self.width/2,self.height/2 end
+local pixel=parentW/width
+near(768/height/scale,pixel)
+near(parentH/pixel,1900)
+near(height*pixel,1200)
+for _,f in ipairs({bar,WoWFMPanel}) do
+ assert(f.clamped==true)
+ function f:GetEffectiveScale() return scale*self:GetScale() end
+ function f:GetCenter() return self.x,self.y end
+ function f:GetTop() return self.y+self.height/2 end
+ function f:StartMoving() self.native=true end
+ function f:StopMovingOrSizing() self.native=false end
+ function f:SetPoint(p,parent,anchor,dx,dy)
+  assert(p=="CENTER" and parent==UIParent)
+  local cx,cy=parent:GetCenter()
+  if anchor=="BOTTOMLEFT" then cx,cy=0,0 else assert(anchor=="CENTER") end
+  local s=self:GetScale()
+  self.x=math.max(self.width/2,math.min((cx/s)+dx,parentW/s-self.width/2))
+  self.y=math.max(self.height/2,math.min((cy/s)+dy,height*pixel/s-self.height/2))
+ end
+end
+local bracket
+for _,t in ipairs(trim) do
+ local a=t.anchors.TOPLEFT
+ if a and a[2]==bar and t.width==65*.75 then bracket=t end
+end
+assert(bracket and readout:GetParent()==bar)
+local function check(gap,hung,open)
+ near(height-bar:GetTop()*bar:GetScale()/pixel,gap)
+ assert(bracket.visible==hung,"wrong hanging trim at gap "..gap)
+ assert(bar:IsShown() and WoWFMDrawer:IsShown()==open)
+end
+local function place(px,gap,s,open)
+ if bar:IsShown() then cmd("") end
+ app.db.x=px*pixel-parentW/2
+ app.db.y=(height-gap)*pixel-48*s-parentH/2
+ app.db.compact=not open
+ app.setScale(s)
+ cmd("")
+end
+local function start(handle)
+ mx,my=bar.x*bar:GetEffectiveScale(),bar.y*bar:GetEffectiveScale()
+ captureDrag=true
+ handle.scripts.OnDragStart(handle)
+ captureDrag=nil
+end
+local function point(x,gap)
+ mx=x*768/height
+ my=(height-gap)*768/height-48*bar:GetEffectiveScale()
+end
+local function stop(handle)
+ handle.scripts.OnDragStop(handle)
+ assert(not dragDriver.scripts.OnUpdate)
+end
+local function reopen()
+ cmd("")
+ assert(not bar:IsShown() and not WoWFMDrawer:IsShown())
+ cmd("")
+end
+for _,s in ipairs({.5,1,1.5}) do
+ for _,open in ipairs({true,false}) do
+  local handle=open and WoWFMStudio or readout
+  local half=453*s/2/pixel
+  place(half+10,64,s,open)
+  check(64,false,open) -- keep the old position without floating brackets
+  start(handle)
+  point(half+10,0)
+  stop(handle) -- no intervening tick
+  check(0,true,open)
+  local savedX,savedY=app.db.x,app.db.y
+  reopen()
+  check(0,true,open)
+  assert(savedX==app.db.x and savedY==app.db.y)
+  readout.scripts.OnClick(readout,"LeftButton")
+  check(0,true,not open)
+  readout.scripts.OnClick(readout,"LeftButton")
+  start(handle)
+  local function slide(x,gap)
+   point(x,0)
+   dragDriver.scripts.OnUpdate()
+   near(bar.x*s/pixel,x)
+   check(gap,true,open)
+  end
+  slide(leftEnd-half-1,0)
+  slide(leftEnd-half+1,64)
+  slide(width/2,64)
+  slide(rightStart+half-1,64)
+  slide(rightStart+half+1,0)
+  stop(handle)
+  reopen()
+  check(0,true,open)
+  start(handle)
+  point(width/2,0)
+  stop(handle)
+  reopen()
+  check(64,true,open)
+  start(handle)
+  point(width/2,64+32*s/pixel)
+  dragDriver.scripts.OnUpdate()
+  stop(handle)
+  reopen()
+  check(64+32*s/pixel,false,open)
+ end
+end
+place(900,0,1,true)
+local sx,sy=app.db.x,app.db.y
+app.setScale(1.5)
+check(64,true,true)
+assert(app.db.x==sx and app.db.y==sy)
+app.setScale(1)
+check(0,true,true)
+leftEnd,rightStart=500,2524
+bar.scripts.OnEvent(bar,"DISPLAY_SIZE_CHANGED")
+check(64,true,true)
+leftEnd,rightStart=1327,1697
+bar.scripts.OnEvent(bar,"DISPLAY_SIZE_CHANGED")
+check(0,true,true)
+reopen()
+check(0,true,true)
+local region=C_UI.GetTopRightNotchSafeRegion
+C_UI.GetTopRightNotchSafeRegion=function() return 848,1512,0,32 end
+bar.scripts.OnEvent(bar,"NOTCHED_DISPLAY_MODE_CHANGED")
+check(64,true,true)
+C_UI.GetTopRightNotchSafeRegion=region
+bar.scripts.OnEvent(bar,"NOTCHED_DISPLAY_MODE_CHANGED")
+check(0,true,true)
+reopen()
+app.db.locked=true
+start(bar)
+stop(bar)
+assert(app.db.x==sx and app.db.y==sy)
+app.db.locked=false
+start(bar)
+cmd("")
+assert(not dragDriver.scripts.OnUpdate)
+cmd("")
+check(0,true,true)
+-- The wider classic frame's bronze trim extends 6 units beyond each side.
+place(leftEnd-259/pixel,0,1,true)
+cmd("classic")
+near(height-(WoWFMPanel:GetTop()+6)/pixel,64)
+cmd("studio")
+check(0,true,true)
+C_UI=nil
+parentH=height*pixel
+UIParent:SetHeight(parentH)
+place(width/2,150,1,false)
+start(bar)
+assert(bar.native)
+bar.y=parentH-48-12
+dragDriver.scripts.OnUpdate()
+stop(bar)
+reopen()
+check(0,true,false)
+print("Docking passed: Retina corners, notch, brackets, scales, restore, drawer, classic and native drag")
+""")
+lua.execute("""
+do
+ function GetServerTime() return 1814400100 end
+ function PlaySoundFile() return true,42 end
+ app.db.channel="Master"
+ local key=WoWFMCompactLive
+ local dial,name=unpack(miniLabels)
+ assert(dial.point[4]+dial.width/2 < key.point[4]-key.width/2)
+ assert(key.point[4]+key.width/2 < name.point[4]-name.width/2)
+ app.tune(1,false)
+ assert(not app.isLive())
+ key.scripts.OnEnter(key)
+ key.scripts.OnClick(key)
+ assert(app.isLive() and app.track)
+ local active=timer
+ key.scripts.OnClick(key)
+ assert(timer==active and not active.canceled)
+ app.nextTrack()
+ assert(not app.isLive())
+ key.scripts.OnClick(key)
+ assert(app.isLive())
+ key.scripts.OnLeave(key)
+ app.tune(1,false)
+end
 """)
 print('Lua 5.1 smoke checks passed')

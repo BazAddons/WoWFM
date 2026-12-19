@@ -61,7 +61,13 @@ function app.installSettings()
         }
     end
     entries[1] = {
-        section="play", key="dj", label="DJ introductions", order=1, type="select",
+        section="play", key="localOnly", label="Follow shared station schedule", order=1, type="toggle",
+        desc="Start the current recording immediately from the beginning. Turn off for your own rotation.",
+        get=function() return not db.localOnly end,
+        set=function(_,value) app.setShared(value) end,
+    }
+    entries[2] = {
+        section="play", key="dj", label="DJ introductions during local playback", order=2, type="select",
         values={auto="Alternate with music only", always="Whenever available", off="Prefer music only"},
         get=function() return db.dj or "auto" end,
             set=function(_, value) db.dj=value app.refresh() end,
@@ -149,7 +155,7 @@ function app.installSettings()
         end)
         host:AddToSettings(key,label,addon,index)
     end
-    tab("play","Playback",1,"DJ changes begin with the next song. Talk shows always include their hosts.")
+    tab("play","Playback",1,"Stations follow server time. DJ, shuffle, break and repeat settings apply to local playback.")
     tab("display","Receiver",2,"Both radio sizes share a position. Left-click the minimap button to return here.")
     -- The manual. {setting:key} prints a setting's label from the spec
     -- above, so the two can't drift apart.
@@ -199,7 +205,9 @@ function app.installSettings()
                     "Point at the bar and an X appears in its corner to close it. Escape leaves it on screen.",
                     "Turn the mouse wheel over the bar's power button to change the volume.",
                     "Long titles scroll by in parts every four seconds. Hover for the whole title.",
-                    "**Now** marks what's on the air. **Next** shows what starts when you tune in.",
+                    "Click the dim **LIVE** light on the compact radio to rejoin the station. Red means you are following the shared schedule.",
+                    "**Live** follows the shared schedule. Tune in to hear the current recording from the beginning. Listeners hear the same running order but can be at different points in a recording.",
+                    "A skip moves you ahead. Select the preset again to rejoin the scheduled program. Requests, stories and Mix play locally.",
                 }},
             }},
             {title="Sleep timer",blocks={
@@ -282,6 +290,7 @@ function app.installSettings()
                 {type="h3",text="Playback"},
                 {type="table",columns={"Setting","What it does"},rows={
                     {"{setting:dj}","How often a DJ introduces songs. Changes start with the next song. Talk shows always have their hosts."},
+                    {"{setting:localOnly}","Use the same station schedule as players with the same WoW FM library. Turn off to use your personal rotation."},
                     {"{setting:click}","A click as you change stations."},
                     {"{setting:channel}","Which of the game's sound channels the radio plays on. On Music, WoW FM borrows the channel while it plays: zone music goes quiet and the radio's volume knob is its own. On the others, the radio plays alongside the game's music and the knob is that channel's game volume. Changes start with the next program."},
                     {"{setting:noBackground}","Keeps all game sound on when you switch windows while the radio plays. Turn off to use your usual background sound setting."},

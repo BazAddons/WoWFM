@@ -4,6 +4,36 @@ local stations = app.stations
 local guide
 -- How close to the top of the screen the compact radio snaps up to hang.
 local STICK = 24
+-- The corner rectangles use physical pixels from the top left. WoW's frame
+-- coordinates start at the bottom left and include the frame's own scale.
+-- Never lift the radio on the strength of a notch on a different display.
+local function notchBounds(f)
+    if not (C_UI and C_UI.ShouldUIParentAvoidNotch) then return end
+    if C_UI.DoesAnyDisplayHaveNotch and not C_UI.DoesAnyDisplayHaveNotch() then return end
+    local left,bottom,width,height = UIParent:GetRect()
+    if not (left and bottom and width and height and width>0 and height>0) then return end
+    local s = f:GetScale()
+    local top = (bottom+height)/s
+    local avoid = C_UI.ShouldUIParentAvoidNotch()
+    local fallback = avoid and {safe=top} or nil
+    if not (C_UI.GetTopLeftNotchSafeRegion and C_UI.GetTopRightNotchSafeRegion
+        and PixelUtil and PixelUtil.GetPixelToUIUnitFactor and GetPhysicalScreenSize) then return fallback end
+    local w,h = GetPhysicalScreenSize()
+    if not (w and h and w>0 and h>0) then return fallback end
+    local l1,r1,t1,b1 = C_UI.GetTopLeftNotchSafeRegion()
+    local l2,r2,t2,b2 = C_UI.GetTopRightNotchSafeRegion()
+    local pixel = PixelUtil.GetPixelToUIUnitFactor()/f:GetEffectiveScale()
+    if not (pixel>0) then return fallback end
+    if b1==0 and b2==0 and math.floor(top/pixel+.5)==h then return end
+    if not (l1==0 and r2==w and t1==0 and t2==0 and b1 and b1==b2 and b1>0 and b1<h
+        and r1 and l2 and r1>0 and r1<l2 and l2<w) then return fallback end
+    -- Cross-check the current viewport, including Retina and UI scaling.
+    -- A display transition can deliver the two sets of measurements apart.
+    local safe = math.min(top,(h-b1)*pixel)
+    if left~=0 or bottom~=0 or math.floor(width/s/pixel+.5)~=w
+        or math.floor(top/pixel+.5)~=(avoid and h-b1 or h) then return {safe=safe} end
+    return {safe=safe, top=h*pixel, leftEnd=r1*pixel, rightStart=l2*pixel, pixel=pixel}
+end
 local function panel(name, w, h, file)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetSize(w,h)
@@ -27,6 +57,45 @@ local function panel(name, w, h, file)
         local x,y = GetCursorPosition()
         local scale = f:GetEffectiveScale()
         return x/scale, y/scale
+    end
+    local bounds, grab, adjusted
+    local outset = 0
+    local function Edge(x)
+        if not bounds then
+            local top = UIParent:GetTop()
+            return top and top/f:GetScale()
+        end
+        local half = w/2+outset
+        if bounds.top and x and (x+half<=bounds.leftEnd or x-half>=bounds.rightStart) then
+            return bounds.top-outset
+        end
+        return bounds.safe-outset
+    end
+    local function Place(x,y)
+        local cx,cy = UIParent:GetCenter()
+        local s = f:GetScale()
+        f:ClearAllPoints()
+        f:SetPoint("CENTER",UIParent,"CENTER",x-cx/s,y-cy/s)
+    end
+    -- Constrain the proposed position before painting it. Native movement
+    -- alone can take the controls through the camera on a horizontal drag.
+    local function Follow()
+        local cx,cy = Cursor()
+        local half = w/2+outset
+        local x = math.max(half,math.min(UIParent:GetWidth()/f:GetScale()-half,cx+grab.dx))
+        local limit = Edge(x)-h/2
+        local y = cy+grab.dy
+        if grab.hung then
+            local pull = grab.hung-cy
+            if pull>STICK then
+                y = limit-pull
+                grab.dy,grab.hung = y-cy,nil
+            end
+        elseif updateHangers and limit-y<=STICK then
+            grab.hung = cy
+        end
+        Place(x,grab.hung and limit or math.min(limit,y))
+        if updateHangers then updateHangers() end
     end
     local Free
     local function Stuck(self)
@@ -67,7 +136,15 @@ local function panel(name, w, h, file)
     f:SetScript("OnDragStart", function(self)
         if app.db.locked then return end
         guide:Hide()
-        moving = true
+        moving,adjusted = true,nil
+        bounds = notchBounds(self)
+        if bounds then
+            local cx,cy = Cursor()
+            local x,y = self:GetCenter()
+            grab = {dx=x-cx,dy=y-cy,hung=hanging and cy}
+            Drive(Follow)
+            return
+        end
         if hanging then
             local cx,cy = Cursor()
             local x,y = self:GetCenter()
@@ -79,6 +156,19 @@ local function panel(name, w, h, file)
         if updateHangers then Drive(Free) end
     end)
     f:SetScript("OnDragStop", function(self)
+        if not moving then return end
+        if grab then
+            if not app.db.locked then
+                Follow()
+                local x,y = self:GetCenter()
+                local cx,cy = UIParent:GetCenter()
+                local s = self:GetScale()
+                app.db.x, app.db.y = x*s-cx, y*s-cy
+            end
+            grab, moving = nil,nil
+            Drive(nil)
+            return
+        end
         moving, stuck, pulledFree = nil, nil, nil
         self:StopMovingOrSizing()
         if updateHangers then Drive(nil) end
@@ -105,7 +195,8 @@ local function panel(name, w, h, file)
         face:SetPoint("CENTER")
     end
     local bg = face:CreateTexture(nil,"BACKGROUND")
-    local parts = app.copper(face,file=="Mini")
+    local parts, border = app.copper(face,file=="Mini")
+    outset = border or 0
     -- The compact radio has two frames: with hangers while it hangs from
     -- the top of the screen, and without them anywhere else.
     local plain = file=="Mini" and parts and app.copper(face,true,true)
@@ -123,27 +214,54 @@ local function panel(name, w, h, file)
         -- Hanging means at the top of the screen, or near enough while
         -- dragging that letting go would snap it there.
         updateHangers = function()
-            local top,screen = f:GetTop(),UIParent:GetTop()
-            screen = screen and screen/f:GetScale()
-            local now = top and screen and screen-top<=(moving and STICK or 2) or false
+            local top,screen = f:GetTop(),Edge(f:GetCenter())
+            local tolerance = bounds and (bounds.pixel or 2) or (moving and STICK or 2)
+            local now = top and screen and math.abs(screen-top)<=tolerance or false
             if now~=hanging then
                 hanging=now
                 Pieces()
             end
         end
-        -- Right after a reload the screen isn't laid out when the bar
-        -- shows, so look again once it is.
-        f:HookScript("OnShow",function()
-            updateHangers()
-            C_Timer.After(0,updateHangers)
-            C_Timer.After(.5,updateHangers)
-        end)
-        f:RegisterEvent("DISPLAY_SIZE_CHANGED")
-        f:RegisterEvent("UI_SCALE_CHANGED")
-        f:HookScript("OnEvent",function(_,event)
-            if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then updateHangers() end
-        end)
     end
+    function f.UpdateEdge()
+        if not f:IsShown() then return end
+        bounds = notchBounds(f)
+        if (bounds or adjusted) and not moving then
+            local x,y = f:GetCenter()
+            if x and y then
+                -- A temporary clamp during login or a screen change must
+                -- not replace the saved center once the corner fits again.
+                local wanted = y
+                if adjusted then
+                    local _,cy = UIParent:GetCenter()
+                    wanted = (cy+(app.db.y or 0))/f:GetScale()
+                end
+                local target = bounds and math.min(wanted,Edge(x)-h/2) or wanted
+                adjusted = target<wanted
+                if target~=y then Place(x,target) end
+            end
+        end
+        if updateHangers then updateHangers() end
+    end
+    -- At login and display changes the parent may finish layout later.
+    f:HookScript("OnShow",function()
+        f.UpdateEdge()
+        C_Timer.After(0,f.UpdateEdge)
+        C_Timer.After(.5,f.UpdateEdge)
+    end)
+    f:HookScript("OnHide",function()
+        if grab then
+            grab,moving = nil,nil
+            Drive(nil)
+        end
+    end)
+    f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    f:RegisterEvent("UI_SCALE_CHANGED")
+    if C_UI and C_UI.ShouldUIParentAvoidNotch then f:RegisterEvent("NOTCHED_DISPLAY_MODE_CHANGED") end
+    f:HookScript("OnEvent",function()
+        f.UpdateEdge()
+        C_Timer.After(0,f.UpdateEdge)
+    end)
     function f.ApplySkin()
         Pieces()
         local copper = parts
@@ -347,13 +465,13 @@ end
 -- All the text sits in the middle cell, between the dividers, on one
 -- left and one right margin (107 and 347 across) and three rows centered
 -- in the bar's dark inside (22 to 74 down):
---   101.3 FM                 Booty Bay Beats
+--   101.3 FM    LIVE         Booty Bay Beats
 --   What Happens Upstairs
 --   ON AIR   ===========-----------    1:23
 local TEXT_LEFT, TEXT_RIGHT = 107, 347
 local TEXT_WIDTH = TEXT_RIGHT - TEXT_LEFT
 local miniDial=label(mini,TEXT_LEFT+35,31,70,12)
-local miniName=label(mini,TEXT_RIGHT-80,31,160,13)
+local miniName=label(mini,TEXT_RIGHT-60,31,120,13)
 local miniTitle=label(mini,TEXT_LEFT+TEXT_WIDTH/2,48,TEXT_WIDTH,12)
 -- Measure only when the title or display changes. The clock just selects a page.
 local pages={}
@@ -600,6 +718,47 @@ if expand.glow then expand.glow:Hide() end
 expand:RegisterForDrag("LeftButton")
 expand:SetScript("OnDragStart",function() mini:GetScript("OnDragStart")(mini) end)
 expand:SetScript("OnDragStop",function() mini:GetScript("OnDragStop")(mini) end)
+
+-- Give the lamp its own hit area above the readout, without stealing
+-- clicks from the title, progress bar or station controls.
+local liveKey=CreateFrame("Button","WoWFMCompactLive",mini)
+liveKey:SetSize(44,17)
+liveKey:SetPoint("CENTER",mini,"TOPLEFT",TEXT_LEFT+95,-31)
+liveKey:SetFrameLevel(expand:GetFrameLevel()+2)
+liveKey:RegisterForDrag("LeftButton")
+liveKey:SetScript("OnDragStart",expand:GetScript("OnDragStart"))
+liveKey:SetScript("OnDragStop",expand:GetScript("OnDragStop"))
+local liveText=label(liveKey,28,8.5,31,10)
+liveText:SetText("LIVE")
+local lamp=liveKey:CreateTexture(nil,"ARTWORK")
+lamp:SetSize(16,16)
+lamp:SetPoint("CENTER",liveKey,"LEFT",7,0)
+lamp:SetAtlas("common-radiobutton-dot")
+lamp:SetDesaturated(true)
+local function showLiveHint()
+    app.BazShared.TooltipOwner(GameTooltip,liveKey)
+    if app.isLive() then
+        GameTooltip:SetText("Live on "..stations[app.db.station].name)
+        GameTooltip:AddLine("Following the shared station schedule.",1,.96,.88,true)
+    else
+        GameTooltip:SetText("Go live on "..stations[app.db.station].name)
+        GameTooltip:AddLine("Click to join the current broadcast from the start of the recording.",1,.96,.88,true)
+        if app.db.localOnly then GameTooltip:AddLine("Turns on the shared schedule in Playback.",1,.82,0,true) end
+    end
+    GameTooltip:Show()
+end
+local function updateLamp()
+    local lit=app.isLive()
+    lamp:SetVertexColor(lit and 1 or .46,lit and .12 or .43,lit and .06 or .39)
+    if liveKey:IsMouseOver() then liveText:SetTextColor(1,.88,.55)
+    elseif lit then liveText:SetTextColor(1,.32,.20)
+    else liveText:SetTextColor(.66,.60,.52) end
+    if GameTooltip:IsOwned(liveKey) then showLiveHint() end
+end
+liveKey:SetScript("OnEnter",function() updateLamp() showLiveHint() end)
+liveKey:SetScript("OnLeave",function() GameTooltip:Hide() updateLamp() end)
+liveKey:SetScript("OnClick",function() app.goLive() end)
+
 -- The power button sits in the middle of the last cell, the icon's size.
 local miniPower = powerButton(mini,mini:GetWidth()*7/8,48,40)
 -- Dividers like the character select bar's, one beside the station icon
@@ -719,7 +878,7 @@ local function favorites()
     show(false)
     guide.ShowFavorites()
 end
-full:SetScript("OnHide",function() guide:Hide() end)
+full:HookScript("OnHide",function() guide:Hide() end)
 local screen = button(cabinet,256,110,276,100,"Station guide",toggleGuide)
 local function nextLines()
     if app.sleep then
@@ -833,6 +992,7 @@ function app.setScale(value)
         if f:IsShown() then
             f:ClearAllPoints()
             f:SetPoint("CENTER",UIParent,"CENTER",(app.db.x or 0)/s,(app.db.y or 0)/s)
+            f.UpdateEdge()
         end
     end
     if guide and guide:IsShown() and guide.Place then guide.Place() end
@@ -847,7 +1007,7 @@ stack:SetPoint("TOPLEFT",mini,"TOPLEFT")
 stack:SetPoint("BOTTOMRIGHT",studio.drawer,"BOTTOMRIGHT")
 -- The bar's tooltips open beside the bar and drawer, so an open drawer
 -- isn't covered by them.
-for _,control in ipairs({expand,stationKey,miniPower}) do control.tooltipBeside=stack end
+for _,control in ipairs({expand,stationKey,miniPower,liveKey}) do control.tooltipBeside=stack end
 screen:RegisterForDrag("LeftButton")
 screen:SetScript("OnDragStart",function() full:GetScript("OnDragStart")(full) end)
 screen:SetScript("OnDragStop",function() full:GetScript("OnDragStop")(full) end)
@@ -1008,6 +1168,7 @@ function app.refresh()
     stationIcon:SetDesaturated(not on)
     if GameTooltip:IsOwned(stationKey) then stationHint() end
     notify(i,text)
+    updateLamp()
     fit(miniDial,s.dial,12)
     fit(miniName,s.name,13)
     setTitle(miniTitle,text)
@@ -1041,9 +1202,7 @@ function app.refresh()
         if GameTooltip:IsOwned(display) then display:GetScript("OnEnter")(display) end
     end
 end
-full:RegisterEvent("UI_SCALE_CHANGED")
-full:RegisterEvent("DISPLAY_SIZE_CHANGED")
-full:SetScript("OnEvent",function()
+full:HookScript("OnEvent",function()
     if app.db then app.refresh() end
 end)
 for _,f in ipairs({full,mini}) do
