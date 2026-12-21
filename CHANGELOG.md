@@ -1,3 +1,7 @@
+# WoW FM v014
+
+- Updated the shared BazLib settings window and its portrait shortcut.
+
 # WoW FM v013
 
 - Tune to a preset to follow the same running order as other listeners with this version. Songs, DJ introductions and station breaks follow server time. Each recording starts at the beginning when you join, so listeners can be a little apart.
