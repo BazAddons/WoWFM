@@ -1,3 +1,7 @@
+# WoW FM v015
+
+- Drag supported WoW windows by the title bar and click a window to bring it forward. BazLib also gives the Game Menu a matching title bar.
+
 # WoW FM v014
 
 - Updated the shared BazLib settings window and its portrait shortcut.
