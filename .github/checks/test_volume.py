@@ -43,19 +43,13 @@ def check(path):
     """)
     with ZipFile(path) as package:
         assert package.read("WoWFM/Skin/Assets/Silence.ogg").startswith(b"OggS")
-        paths = {}
-        for name in package.namelist():
-            if name.startswith('WoWFM/Audio/') and name.endswith('.ogg'):
-                with package.open(name) as stream:
-                    assert stream.read(4)==b'OggS', name
-                paths['Interface\\AddOns\\'+name.replace('/','\\')] = True
+        from packs import register, recordings
+        paths = dict.fromkeys(recordings(),True)
         lua.globals().packaged = lua.table_from(paths)
-        for file in ('Stations','Playlist','Stories','Radio'):
-            lua.execute(package.read(f'WoWFM/{file}.lua').decode('utf8'),'WoWFM',lua.globals().app)
-        # Talk segments are checked for missing or unused files only; loaded
-        # into their own table so the music checks below play songs alone.
-        lua.execute('talking={}')
-        lua.execute(package.read('WoWFM/Talk.lua').decode('utf8'),'WoWFM',lua.globals().talking)
+        for file in ('Registry','Reels','Radio'):
+            lua.execute(package.read(f'WoWFM/{file}.lua'),'WoWFM',lua.globals().app)
+        register(lua)
+        lua.execute('app.collectStations(); app.buildReels(); talking={talk=app.talk}; app.talk={}; app.startRadio()')
     lua.execute("""
     local referenced={}
     local function validate(item)

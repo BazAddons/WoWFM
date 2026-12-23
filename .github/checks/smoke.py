@@ -32,6 +32,8 @@ function methods:SetSize(w,h)
 end
 function methods:GetWidth() return self.width end
 function methods:SetWidth(value) self.width=value end
+function methods:GetStringHeight() return 14*math.ceil(#self.text*7/self.width) end
+function methods:GetUnboundedStringWidth() return #self.text*7 end
 function methods:SetEnabled(value) self.enabled=value end
 function methods:SetFont(_,size) self.fontSize=size end
 function methods:SetFormattedText(fmt,...) self:SetText(string.format(fmt,...)) end
@@ -169,6 +171,7 @@ function methods:CreateTexture(_,layer,_,sublevel)
 end
 function methods:CreateFontString()
  local t=widget()
+ if self==findBox then self.hint=t end
  if self==WoWFMCompact then table.insert(miniLabels,t) end
  if self==WoWFMClassic then table.insert(faceText,t) end
  return t
@@ -271,6 +274,9 @@ function IsControlKeyDown() return ctrlDown end
 for file in Path('WoWFM/WoWFM.toc').read_text('utf8').splitlines():
     if file.endswith('.lua'):
         lua.execute((Path('WoWFM')/file.replace('\\','/')).read_text('utf8'),'WoWFM',lua.globals().app)
+from packs import register
+register(lua)
+lua.execute("app.collectStations(); app.buildReels(); app.startRadio(); app.startPanel(); login=app.loginButton")
 lua.execute("""
 checkTrim()
 assert(WoWFMDB==nil and SLASH_WOWFM1=="/wowfm")
@@ -306,7 +312,7 @@ layout(640,150,"BOTTOM",288)
 layout(640,550,"TOP",288)
 layout(1000,360,"RIGHT",288)
 guideRows[1].scripts.OnEnter()
-assert(GameTooltip.anchor=="ANCHOR_LEFT")
+assert(app.stationTip.point[1]=="BOTTOMRIGHT")
 guideRows[1].scripts.OnLeave()
 layout(280,360,"LEFT",288)
 guideRows[1].program.maxChars=#app.preview(1).title
@@ -322,16 +328,24 @@ for i,row in ipairs(guideRows) do
  local track,version=app.preview(i)
  assert(row.program.text=='Next • '..(track.episode or track.title))
  row.scripts.OnEnter()
- assert(GameTooltip.lines[3]==track.title and version==track)
+ assert(app.stationTip.labels[4].text==track.title and version==track)
+ local tip=app.stationTip
+ assert(tip.headerRule:IsShown() and tip.footerRule:IsShown())
+ assert(tip.spine.point[4]>tip.logo.width and tip.spine.point[4]<tip.labels[1].point[4])
+ assert(tip.headerRule.point[5]>tip.labels[3].point[5] and tip.footerRule.point[5]>tip.labels[tip.count].point[5])
+ assert(tip.headerRule.width==tip.footerRule.width and tip.headerRule.width>0)
+ assert(tip.logo.texture==app.stations[i].logo and tip.logo.point[1]=="LEFT")
+ assert(tip.logo.height==tip.logo.width and tip.labels[1].point[4]>tip.logo.width+tip.logo.point[4])
+ assert(tip.labels[1].point[4]==tip.labels[tip.count].point[4] and tip.height>=tip.logo.height+22)
  row.scripts.OnLeave()
 end
 assert(not app.db.lastPlayed and not app.db.cleanNext and not app.on)
 guideRows[1].scripts.OnEnter()
-assert(GameTooltip.lines[2]:find("DJ intro"))
+assert(app.stationTip.labels[3].text:find("DJ intro"))
 cmd('dj off')
-assert(not GameTooltip.lines[2]:find("DJ intro"))
+assert(not app.stationTip.labels[3].text:find("DJ intro"))
 cmd('dj auto')
-assert(GameTooltip.lines[2]:find("DJ intro"))
+assert(app.stationTip.labels[3].text:find("DJ intro"))
 stationGuide:Hide()
 -- Back-announces come at random after talk songs; most checks expect the
 -- next program, so the helper steps past them unless keepBacks is set.
@@ -515,18 +529,18 @@ stationGuide.Refresh()
 assert(report.genre.text=="Talk radio" and report.program.text=="Now • Four Gold")
 report.genre.clipped=false
 report.scripts.OnEnter()
-assert(GameTooltip.lines[3]==app.track.title and GameTooltip.lines[5]==app.preview(4).title)
+assert(app.stationTip.labels[4].text==app.track.title and app.stationTip.labels[6].text==app.preview(4).title)
 assert(timer==talk and not talk.canceled)
 cmd('next')
 local nextEpisode=app.stations[4].tracks[3] or app.stations[4].tracks[1]
 assert(talk.canceled and timer~=talk and app.track==nextEpisode)
-assert(GameTooltip.lines[3]==nextEpisode.title and report.program.text=='Now • '..nextEpisode.episode)
+assert(app.stationTip.labels[4].text==nextEpisode.title and report.program.text=='Now • '..nextEpisode.episode)
 local _,therapy=app.preview(4)
-assert(therapy.episode=='Let the Mage Finish' and GameTooltip.lines[5]==therapy.title)
+assert(therapy.episode=='Let the Mage Finish' and app.stationTip.labels[6].text==therapy.title)
 timer.callback()
 assert(app.track==therapy and report.program.text=='Now • Let the Mage Finish')
 stationGuide:Hide()
-assert(not GameTooltip:IsShown())
+assert(not app.stationTip:IsShown())
 local therapyTimer=timer
 talk.callback()
 assert(app.track==therapy and timer==therapyTimer and not therapyTimer.canceled)
@@ -577,13 +591,13 @@ local _,following=app.preview(2)
 finishProgram()
 assert((app.track==following or app.track.title==following.title) and guideRows[2].program.text=='Now • '..following.title)
 stationGuide:Hide()
-app.stations[9]={name='Missing',dial='90 FM',tracks={{title='Fallback',path='bad',seconds=2}}}
+app.stations[9]={id='Missing',seed=9,name='Missing',dial='90 FM',tracks={{title='Fallback',path='bad',seconds=2}}}
 cmd('9')
 assert(app.problem)
 app.stations[9].tracks[1].clean={path='good',seconds=8}
 cmd('9')
 assert(not app.problem and app.track.path=='good' and timer.seconds==8)
-app.stations[10]={name='Test',dial='91 FM',tracks={{path='a',title='A',seconds=5},{path='b',title='B',seconds=4}}}
+app.stations[10]={id='Test',seed=10,name='Test',dial='91 FM',tracks={{path='a',title='A',seconds=5},{path='b',title='B',seconds=4}}}
 cmd('10')
 assert(app.track.title=='A')
 timer.callback()
@@ -1242,19 +1256,20 @@ do
  assert(guideHeading.text=="114 songs • 7:20:17" and guideRows[1].check:IsShown())
  assert(not guideRows[4].check:IsShown())
  guideRows[4].scripts.OnEnter()
+ assert(app.stationTip.headerRule:IsShown() and not app.stationTip.footerRule:IsShown())
  local talkTime=0
  for _,episode in ipairs(actualEpisodes) do talkTime=talkTime+episode.seconds end
  talkTime=math.floor(talkTime+.5)
- assert(GameTooltip.lines[1]:find(#actualEpisodes.." episodes") and
-        GameTooltip.lines[1]:find(string.format("%d:%02d",math.floor(talkTime/60),talkTime%60)))
+ assert(app.stationTip.labels[2].text:find(#actualEpisodes.." episodes") and
+        app.stationTip.labels[2].text:find(string.format("%d:%02d",math.floor(talkTime/60),talkTime%60)))
  guideRows[4].scripts.OnLeave()
  mixAll.scripts.OnClick()
  assert(mixAll.text=="All" and not playMix.enabled)
  assert(not guideRows[1].check:IsShown() and guideHeading.text=="Pick at least 2")
  guideRows[3].scripts.OnEnter()
- assert(GameTooltip.lines[2]:find("add to mix") and GameTooltip.lines[3]:find("0 songs • 0:00"))
+ assert(app.stationTip.labels[3].text:find("add to mix") and app.stationTip.labels[4].text:find("0 songs • 0:00"))
  guideRows[3].scripts.OnClick()
- assert(GameTooltip.lines[2]:find("remove") and GameTooltip.lines[3]:find("18 songs • 1:03:03"))
+ assert(app.stationTip.labels[3].text:find("remove") and app.stationTip.labels[4].text:find("18 songs • 1:03:03"))
  guideRows[4].scripts.OnClick()
  assert(not playMix.enabled and guideRows[4].program.text=="Talk • FM only")
  playMix.scripts.OnClick()
@@ -1262,7 +1277,7 @@ do
  guideRows[7].scripts.OnClick()
  assert(playMix.enabled and guideRows[7].program.text=="13 songs • 48:56")
  assert(guideRows[7].check:IsShown() and guideHeading.text=="31 songs • 1:51:59")
- assert(GameTooltip.lines[3]:find("31 songs • 1:51:59"))
+ assert(app.stationTip.labels[4].text:find("31 songs • 1:51:59"))
  local song=app.stations[7].tracks[1].clean
  local original=song.seconds
  song.seconds=original+3600
@@ -1758,7 +1773,7 @@ do
  cmd("guide")
  assert(guideRows[3].program.text=="Now • Three Copies" and guideRows[3].genre.text=="Penny")
  guideRows[3].scripts.OnEnter()
- assert(GameTooltip.lines[3]=="Penny • Three Copies")
+ assert(app.stationTip.labels[4].text=="Penny • Three Copies")
  guideRows[3].scripts.OnLeave()
  timer.callback()
  assert(guideRows[3].genre.text==app.stations[3].genre)
@@ -2301,6 +2316,12 @@ cmd("guide")
 assert(findButton:IsShown() and queueButton:IsShown())
 findButton.scripts.OnClick()
 assert(findBox:IsShown() and findBox.focus and nav[3].text=="All types")
+findBox.hint.maxChars=10
+stationGuide.Refresh()
+assert(findBox.hint.text=="Search" and findBox.hint.width==findBox.width-9)
+findBox.hint.maxChars=nil
+stationGuide.Refresh()
+assert(findBox.hint.text=="Title, artist, station")
 local function typeQuery(q)
  findBox:SetText(q)
  findBox.scripts.OnTextChanged(findBox,true)
@@ -2522,7 +2543,7 @@ do
   assert(lastPortrait==ids[id])
   for _,list in ipairs({s.tracks,s.breaks}) do
    for _,item in ipairs(list) do
-    local env=app.levels[item.title]
+    local env=app.stations[app.db.station].levels[item.title]
     assert(env and math.abs(#env[1]/12-(item.intro or item.seconds))<.1)
     if item.clean then
      assert(math.abs(#env[2]/12-item.clean.seconds)<.1 and math.abs(#env[3]/12-item.lead.seconds)<.1)
@@ -2571,7 +2592,7 @@ do
  local n=WoWFMNowPlaying
  assert(n:IsShown() and n.mouse==false and n.alpha==0)
  assert(n.title.text=="Hold It Low" and n.artist.text=="Caleb Ashgrove")
- assert(n.station.text:find("Spiritwalker Radio") and n.icon.texture:find("Spell_Nature_Lightning"))
+ assert(n.station.text:find("Spiritwalker Radio") and n.icon.texture==app.stations[6].logo)
  local held=timer
  n.scripts.OnUpdate(n,.25)
  app.refresh()

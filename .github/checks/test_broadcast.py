@@ -1,3 +1,4 @@
+from packs import register, recordings
 """Check independent listeners against the same server clock and packaged audio."""
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
@@ -24,14 +25,16 @@ def listener(local_preferences):
             timer.callback()
         end
     """)
-    for name in ("Stations","Voices","Playlist","Talk","Stories","Radio"):
+    for name in ("Registry","Reels","Radio"):
         lua.execute((Path("WoWFM")/(name+".lua")).read_text("utf8"),"WoWFM",lua.globals().app)
+    register(lua)
+    lua.execute("app.collectStations(); app.buildReels(); app.startRadio()")
     lua.execute(local_preferences)
     return lua.globals()
 
 a = listener('app.db.noShuffle=true app.db.noBreaks=true app.db.dj="off"')
 b = listener('app.db.breakRate="one" app.db.dj="always" app.db.lastPlayed={[1]=5}')
-files = {p.name for p in Path("WoWFM/Audio").glob("*.ogg")}
+files = set(recordings())
 seen = set()
 for station in range(1,9):
     a.now = 21000*86400-30
@@ -40,7 +43,7 @@ for station in range(1,9):
     for _ in range(720):
         entry = a.app.broadcast
         assert entry and a.last == a.app.track.path
-        assert a.last.split("\\")[-1] in files, a.last
+        assert a.last in files, a.last
         assert a.app.elapsed() == 0
         if a.app.track.isBreak:
             seen.add("break")

@@ -1,4 +1,5 @@
 local _, app = ...
+function app.startRadio(...)
 local handle, timer, start
 local handoff,voiceHandle,localFinish
 -- Reserve WoW's music bus for the duration of a radio session. The silent
@@ -255,7 +256,7 @@ end
 local recent={}
 local function remember(item,version)
     for n,entry in ipairs(recent) do
-        if entry.item.path==item.path then table.remove(recent,n) break end
+        if (entry.item.sharedPath or entry.item.path)==(item.sharedPath or item.path) then table.remove(recent,n) break end
     end
     table.insert(recent,1,{id=app.db.station,item=item,version=version})
     recent[17]=nil
@@ -501,7 +502,7 @@ local function blockFor(clock,id,number)
     if clock.number==number then return clock.block end
     -- Private integer PRNG. Never seed WoW's global random stream or use
     -- the local decks, settings or listening history to decide airtime.
-    local seed=(number*clock.length+id*104729)%2147483646+1
+    local seed=(number*clock.length+app.stations[id].seed*104729)%2147483646+1
     local function shuffle(list)
         local copy={}
         for i,value in ipairs(list) do
@@ -806,7 +807,7 @@ function app.followChapter(number)
     if not t or not reel or app.story or app.sleep=="end" then return end
     for index,chapter in ipairs(reel.chapters) do
         local item=chapter.item
-        if reel.chapters[index+1] and (t.path==item.path or t==item.clean or t==item.alternate) then
+        if reel.chapters[index+1] and ((t.sharedPath or t.path)==(item.sharedPath or item.path) or t==item.clean or t==item.alternate) then
             return index
         end
     end
@@ -1230,7 +1231,7 @@ end
 -- The DJ handoff can change app.track without adding a history entry.
 function app.previousSong()
     for n,entry in ipairs(recent) do
-        if (n>1 or not app.track) and entry.id~=4 and not entry.item.isBreak then
+        if (n>1 or not app.track) and entry.id~=app.showsID and not entry.item.isBreak then
             return entry
         end
     end
@@ -1245,7 +1246,7 @@ end
 app.series={}
 do
     local byTitle={}
-    for n,item in ipairs(app.stations[4].tracks) do
+    for n,item in ipairs(app.stations[app.showsID] and app.stations[app.showsID].tracks or {}) do
         local title=item.episode and item.title:match("^(.-) %- ")
         if title then
             local show=byTitle[title]
@@ -1254,7 +1255,7 @@ do
                 byTitle[title]=show
                 app.series[show.number]=show
             end
-            show.chapters[#show.chapters+1]={id=4,item=item,airNumber=n}
+            show.chapters[#show.chapters+1]={id=app.showsID,item=item,airNumber=n}
             show.seconds=show.seconds+item.seconds
             item.series=show.number
         end
@@ -1391,4 +1392,6 @@ if CreateFrame then
         if voiceHandle then StopSound(voiceHandle) voiceHandle=nil end
         if handle then StopSound(handle) end
     end)
+end
+
 end

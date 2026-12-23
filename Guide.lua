@@ -1,11 +1,5 @@
 local _, app = ...
--- Built-in item and spell artwork, in preset order.
-local icons = {
-    "INV_Misc_Coin_01", "Spell_Fire_Fire", "Spell_Holy_MagicalSentry",
-    "INV_Scroll_03", "INV_Drink_05", "Spell_Nature_Lightning",
-    "Spell_Arcane_StarFire", "INV_Misc_Bone_Skull_01",
-}
-app.stationIcons=icons
+
 local function text(parent,font,x,y,value)
     local t = parent:CreateFontString(nil,"OVERLAY",font)
     app.registerFont(t,nil,font=="GameFontNormalLarge")
@@ -83,11 +77,93 @@ local function libraryTitle(row,value)
     end
 end
 
+-- The guide owns this tooltip so other game tooltips retain their usual layout.
+local tip=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
+tip:SetFrameStrata("TOOLTIP")
+tip:SetClampedToScreen(true)
+tip:EnableMouse(false)
+tip:SetBackdrop({
+    bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize=14,insets={left=3,right=3,top=3,bottom=3},
+})
+tip:SetBackdropColor(.045,.038,.029,.98)
+tip:SetBackdropBorderColor(.85,.68,.38)
+tip:Hide()
+tip.logo=tip:CreateTexture(nil,"ARTWORK")
+tip.labels={}
+local function rule(alpha)
+    local texture=tip:CreateTexture(nil,"ARTWORK")
+    texture:SetColorTexture(.86,.65,.31,alpha)
+    return texture
+end
+tip.spine=rule(.42)
+tip.headerRule=rule(.52)
+tip.footerRule=rule(.32)
+app.stationTip=tip
+
+local function addLine(value,r,g,b)
+    local n=tip.count+1
+    local line=tip.labels[n]
+    if not line then
+        line=tip:CreateFontString(nil,"OVERLAY",n==1 and "GameTooltipHeaderText" or "GameTooltipText")
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(true)
+        tip.labels[n]=line
+    end
+    line:SetTextColor(r,g,b)
+    line:SetWidth(tip.column)
+    line:SetText(value)
+    line:Show()
+    tip.count=n
+end
+
+local function showTip(hasFooter)
+    local pad,gap=12,20
+    local height,width=0,0
+    local function spacing(n)
+        if n==1 then return 0 end
+        if n==3 or (hasFooter and n==tip.count) then return 12 end
+        return 2
+    end
+    for n,line in ipairs(tip.labels) do
+        if n<=tip.count then
+            height=height+spacing(n)+line:GetStringHeight()
+            width=math.max(width,line.GetUnboundedStringWidth and line:GetUnboundedStringWidth() or line:GetStringWidth())
+        else line:Hide() end
+    end
+    local size=math.min(124,math.max(92,math.ceil(height)))
+    local left=pad+size+gap
+    local body=math.max(size,height)
+    width=math.min(tip.column,math.ceil(width)+3)
+    tip:SetSize(left+width+pad,body+2*pad)
+    tip.logo:SetSize(size,size)
+    tip.logo:SetPoint("LEFT",tip,"LEFT",pad,0)
+    tip.spine:SetSize(1,body)
+    tip.spine:SetPoint("LEFT",tip,"LEFT",left-gap/2,0)
+    tip.headerRule:Hide()
+    tip.footerRule:Hide()
+    local top=pad+(body-height)/2
+    for n=1,tip.count do
+        local line=tip.labels[n]
+        local divider=n==3 and tip.headerRule or (hasFooter and n==tip.count and tip.footerRule)
+        if divider then
+            divider:SetSize(width,1)
+            divider:SetPoint("TOPLEFT",tip,"TOPLEFT",left,-math.floor(top+spacing(n)/2))
+            divider:Show()
+        end
+        top=top+spacing(n)
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT",tip,"TOPLEFT",left,-top)
+        top=top+line:GetStringHeight()
+    end
+    tip:Show()
+end
+
 local function programLine(label,track,version)
     local seconds=math.floor(version.seconds+.5)
-    GameTooltip:AddLine(label.."   "..string.format("%d:%02d",math.floor(seconds/60),seconds%60)
+    addLine(label.."   "..string.format("%d:%02d",math.floor(seconds/60),seconds%60)
         ..(version.intro and "   •   DJ intro" or ""),1,.82,0)
-    GameTooltip:AddLine(track.title,1,.96,.88,true)
+    addLine(track.title,1,.96,.88)
 end
 
 -- Keep the frequency on the left, with a short show or segment name beside it.
@@ -148,19 +224,24 @@ end
 local function describe(row,i,draft)
     local s=app.stations[i]
     local x=row:GetCenter()
-    GameTooltip:SetOwner(row,x and x*row:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-    GameTooltip:SetText(s.dial.."   "..s.name)
+    local left=x and x*row:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/2
+    tip:ClearAllPoints()
+    tip:SetPoint(left and "BOTTOMRIGHT" or "BOTTOMLEFT",row,left and "TOPLEFT" or "TOPRIGHT",left and -4 or 4,0)
+    tip.count=0
+    tip.column=math.min(300,math.max(140,UIParent:GetWidth()/2-168))
+    tip.logo:SetTexture(s.logo or s.icon)
+    addLine(s.dial.."   "..s.name,1,.82,0)
     local count=s.band=="FM" and songCount(#s.tracks) or #s.tracks..(#s.tracks==1 and " episode" or " episodes")
-    GameTooltip:AddLine(s.genre.."   •   "..count.."   •   "..durationText(libraryTime(s)),.82,.76,.62)
+    addLine(s.genre.."   •   "..count.."   •   "..durationText(libraryTime(s)),.82,.76,.62)
     if draft then
-        if s.band~="FM" then GameTooltip:AddLine("Talk radio is outside FM Mix.",1,.82,0)
-        elseif #s.tracks==0 then GameTooltip:AddLine("Off air",1,.82,0)
+        if s.band~="FM" then addLine("Talk radio is outside FM Mix.",1,.82,0)
+        elseif #s.tracks==0 then addLine("Off air",1,.82,0)
         else
-            GameTooltip:AddLine(draft[i] and "Click to remove from mix." or "Click to add to mix.",1,.82,0)
-            GameTooltip:AddLine("One round of music • "..mixTime(draft),1,.96,.88)
-            GameTooltip:AddLine("DJ introductions and breaks add time.",.82,.76,.62)
+            addLine(draft[i] and "Click to remove from mix." or "Click to add to mix.",1,.82,0)
+            addLine("One round of music • "..mixTime(draft),1,.96,.88)
+            addLine("DJ introductions and breaks add time.",.82,.76,.62)
         end
-        GameTooltip:Show()
+        showTip()
         return
     end
     local current=app.db.station==i and app.track
@@ -168,37 +249,37 @@ local function describe(row,i,draft)
     local solo=app.soloHint(i)
     if current then programLine(app.isLive() and "Live" or "On air",current,current) end
     if app.db.station==i and app.problem then
-        GameTooltip:AddLine(app.problem,1,.50,.25)
+        addLine(app.problem,1,.50,.25)
     elseif current and app.sleep=="end" then
-        GameTooltip:AddLine(app.sleepLabel(),1,.82,0)
+        addLine(app.sleepLabel(),1,.82,0)
     elseif current and app.story then
         local nextChapter=app.story.reel.chapters[app.story.index+1]
         local unitName=app.story.catalog==app.series and "episode" or "chapter"
         if nextChapter then programLine("Next "..unitName,nextChapter.item,nextChapter.item)
-        else GameTooltip:AddLine("Final "..unitName,1,.82,0) end
-        GameTooltip:AddLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to return to local rotation.",1,.82,0)
+        else addLine("Final "..unitName,1,.82,0) end
+        addLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to return to local rotation.",1,.82,0)
     elseif current and app.mix then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
         local song,mixVersion,id=app.mixNext()
         if song then programLine("Mix • "..app.stations[id].name,song,mixVersion) end
-        GameTooltip:AddLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to stay on this station",1,.82,0)
+        addLine(app.sharedTime() and "Click to rejoin the broadcast." or "Click to stay on this station",1,.82,0)
     elseif solo then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
-        GameTooltip:AddLine(solo,1,.82,0)
+        addLine(solo,1,.82,0)
     elseif track then
         local spot=app.upcomingBreak(i)
         if spot then programLine("Station break",spot,spot) end
         programLine(current and "Up next" or "Tune in for",track,version)
     else
-        GameTooltip:AddLine("Off air",.82,.76,.62)
+        addLine("Off air",.82,.76,.62)
     end
     if #s.tracks>0 then
-        local hint=i==4 and "Right-click to browse episodes" or "Right-click to browse songs"
-        GameTooltip:AddLine(hint..(#s.breaks>0 and " and breaks" or ""),1,.82,0)
+        local hint=i==app.showsID and "episodes" or "songs"
+        addLine("|cffffd260Right-click|r to browse "..hint..(#s.breaks>0 and " and breaks" or ""),.83,.77,.65)
     end
-    GameTooltip:Show()
+    showTip(#s.tracks>0)
 end
 
 function app.createGuide(parent)
@@ -282,8 +363,15 @@ function app.createGuide(parent)
     search:SetMaxLetters(80)
     search:Hide()
     local hint=search:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
-    hint:SetPoint("LEFT",3,0)
-    hint:SetText("Title, artist, station")
+    search:SetTextInsets(4,5,0,0)
+    hint:SetPoint("LEFT",4,0)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(false)
+    local function fitHint()
+        hint:SetWidth(math.max(1,search:GetWidth()-9))
+        hint:SetText(filter==5 and "Lyric or dialogue" or "Title, artist, station")
+        if hint:IsTruncated() then hint:SetText(filter==5 and "Find a line" or "Search") end
+    end
     local function normalize(value)
         return value:lower():gsub("’",""):gsub("'",""):gsub("•"," "):gsub("[%p%s]+"," ")
     end
@@ -327,7 +415,7 @@ function app.createGuide(parent)
     end
     local function results()
         local query=search:GetText()
-        hint:SetText(filter==5 and "Lyric or dialogue" or "Title, artist, station")
+        fitHint()
         hint:SetShown(query=="")
         local terms={}
         for word in normalize(query):gmatch("%S+") do terms[#terms+1]=word end
@@ -347,7 +435,7 @@ function app.createGuide(parent)
     local byPath={}
     for number,story in ipairs(app.stories) do
         for n,chapter in ipairs(story.chapters) do
-            local path=chapter.item.path
+            local path=chapter.item.sharedPath or chapter.item.path
             local links=byPath[path] or {}
             byPath[path]=links
             if not links[#links] or links[#links].number~=number then
@@ -367,6 +455,7 @@ function app.createGuide(parent)
     all:Hide()
     local function changeView(id,number,showClips,selection)
         draft=selection
+        tip:Hide()
         GameTooltip:Hide()
         pressed=nil
         hovered=nil
@@ -657,7 +746,7 @@ function app.createGuide(parent)
             if clips then
                 GameTooltip:AddLine("Play once, then continue this station's local rotation.",1,.96,.88,true)
             end
-            local links=byPath[row.item.path]
+            local links=byPath[row.item.sharedPath or row.item.path]
             if links then
                 local action=row.item.series and "Shift-right-click" or "Right-click"
                 GameTooltip:AddLine(action.." for related stories",1,.82,0)
@@ -694,10 +783,10 @@ function app.createGuide(parent)
                             changeView(storiesView,math.ceil(related.selected[index]/8))
                         else guide.ShowStories(index,nil,catalog) end
                     end
-                elseif (id==4 or id==recentView) and row.item.series and not IsShiftKeyDown() then
+                elseif (id==app.showsID or id==recentView) and row.item.series and not IsShiftKeyDown() then
                     guide.ShowStories(row.item.series,nil,app.series,{station=id,page=page})
-                elseif id~=queueView and byPath[row.item.path] then
-                    local links=byPath[row.item.path]
+                elseif id~=queueView and byPath[row.item.sharedPath or row.item.path] then
+                    local links=byPath[row.item.sharedPath or row.item.path]
                     related={links=links,station=id,origin=page,clips=clips,selected={}}
                     for _,link in ipairs(links) do related.selected[link.number]=link.chapter end
                     reel,catalog,fromShows=nil,app.stories,nil
@@ -756,17 +845,17 @@ function app.createGuide(parent)
             list,name=app.mixLineup(),"Mix queue"
         else
             list=clips and s.breaks or s.tracks
-            name=station==4 and s.dial or s.name
+            name=station==app.showsID and s.dial or s.name
         end
         local pages=math.max(1,math.ceil(#list/8))
         if #list==0 then emptyQueue:SetText(recent and (savedView and "Ctrl-click a program to save it here." or "Tune in, then click Refresh.") or "No playable songs left in this round.") end
         emptyQueue:SetShown((queue or recent) and #list==0)
         page=math.min(page,pages)
         swap:SetShown(recent or (story and not reel and not related) or (not queue and not story and #s.breaks>0 and #s.tracks>0))
-        swap:SetText(recent and (savedView and "Recent" or "Refresh") or story and (catalog==app.series and "Stories" or "Series") or clips and (station==4 and "Shows" or "Songs") or "Breaks")
+        swap:SetText(recent and (savedView and "Recent" or "Refresh") or story and (catalog==app.series and "Stories" or "Series") or clips and (station==app.showsID and "Shows" or "Songs") or "Breaks")
         header:ClearAllPoints()
-        header:SetPoint("TOP",station==4 and 44 or 10,-15)
-        header:SetWidth(station==4 and 124 or story and reel and pages==1 and 274 or 190)
+        header:SetPoint("TOP",station==app.showsID and 44 or 10,-15)
+        header:SetWidth(station==app.showsID and 124 or story and reel and pages==1 and 274 or 190)
         header:SetText(name..(pages>1 and ("  "..page.."/"..pages) or ""))
         if recent and filter then
             search:Show()
@@ -853,9 +942,13 @@ function app.createGuide(parent)
             end
         end
     end
-    for i,s in ipairs(app.stations) do
+    -- Library pages always have eight slots, even with a single pack.
+    local layoutRows={}
+    for i=1,math.max(8,#app.stations) do
+        local s=app.stations[i] or app.stations[1]
         local row=CreateFrame("Button",nil,guide)
-        rows[i]=row
+        layoutRows[i]=row
+        if app.stations[i] then rows[i]=row else row:Hide() end
         row:SetSize(230,56)
         row:SetPoint("TOPLEFT",14+math.floor((i-1)/4)*234,-40-((i-1)%4)*58)
         local bg=row:CreateTexture(nil,"BACKGROUND")
@@ -869,7 +962,7 @@ function app.createGuide(parent)
         holder:SetPoint("LEFT",19,0)
         holder:SetSize(32,32)
         local icon=app.BazShared.ActionIcon(holder,32)
-        icon:SetTexture("Interface\\Icons\\"..icons[i])
+        icon:SetTexture(s.icon)
         row.check=row:CreateTexture(nil,"OVERLAY",nil,1)
         row.check:SetSize(23,23)
         row.check:SetPoint("BOTTOMRIGHT",icon,"BOTTOMRIGHT",5,-4)
@@ -887,7 +980,8 @@ function app.createGuide(parent)
             hovered=i
             describe(row,i,draft)
         end)
-        row:SetScript("OnLeave",function() hovered=nil GameTooltip:Hide() end)
+        row:SetScript("OnLeave",function() hovered=nil tip:Hide() end)
+        row:SetScript("OnHide",function() if hovered==i then hovered=nil tip:Hide() end end)
         row:RegisterForClicks("LeftButtonUp","RightButtonUp")
         row:SetScript("OnClick",function(_,button)
             if draft then
@@ -940,7 +1034,8 @@ function app.createGuide(parent)
             guide:SetPoint("TOPLEFT",embedded,"TOPLEFT",box.x,-box.y)
             guide:SetSize(box.w,box.h)
             local step=box.step
-            for i,row in ipairs(rows) do
+            for n,row in ipairs(layoutRows) do
+                local i=(n-1)%8+1
                 local entry=entries[i]
                 for _,r in ipairs({row,entry}) do
                     r:SetHeight(step-2)
@@ -966,7 +1061,8 @@ function app.createGuide(parent)
         local short=math.max(below,above)<288+gap and not side and math.max(below,above)>=220+gap
         local height,step,offset=short and 220 or 288,short and 42 or 58,short and 13 or 16
         guide:SetHeight(height)
-        for i,row in ipairs(rows) do
+        for n,row in ipairs(layoutRows) do
+            local i=(n-1)%8+1
             local entry=entries[i]
             entry:SetHeight(step-2)
             entry:ClearAllPoints()
@@ -1019,7 +1115,7 @@ function app.createGuide(parent)
     function guide.Refresh()
         if not guide:IsShown() then return end
         if station==queueView and not app.mix then changeView(nil) return end
-        stories:SetShown(station==4)
+        stories:SetShown(station==app.showsID)
         local offerQueue=app.mix~=nil and not station and not draft
         queueButton:SetShown(offerQueue)
         header:SetShown(not offerQueue)
@@ -1105,6 +1201,7 @@ function app.createGuide(parent)
                 local pad=b==search and 6 or 0
                 if b==search then
                     b:SetWidth(math.max(90,math.min(190,guide:GetWidth()-r-x-pad*2-56)))
+                    fitHint()
                 end
                 b:ClearAllPoints()
                 b:SetPoint("TOPLEFT",guide,"TOPLEFT",x+pad,TOP-(b==search and 1 or 0))
@@ -1122,9 +1219,30 @@ function app.createGuide(parent)
             queueButton:SetPoint("TOP",guide,"TOPLEFT",(x+guide:GetWidth()-r)/2,TOP)
         end
     end
+    local stationPage,pages=1,math.ceil(#rows/8)
+    local function turn(delta)
+        if station then return end
+        stationPage=(stationPage-1+delta)%pages+1
+        guide.Refresh()
+    end
+    local pagerButton
+    if pages>1 then
+        pagerButton=CreateFrame("Button",nil,guide)
+        pagerButton:SetAllPoints(header)
+        pagerButton:SetScript("OnClick",function() turn(1) end)
+        guide:EnableMouseWheel(true)
+        guide:SetScript("OnMouseWheel",function(_,d) turn(-d) end)
+    end
     local refreshContent=guide.Refresh
     function guide.Refresh()
         refreshContent()
+        if pagerButton then
+            pagerButton:SetShown(not station and not draft and not app.mix)
+            if not station then
+                if not draft and not app.mix then header:SetText("Stations "..stationPage.."/"..pages.." >") end
+                for i,row in ipairs(rows) do row:SetShown(math.ceil(i/8)==stationPage) end
+            end
+        end
         if guide:IsShown() then strip() end
     end
     guide:SetScript("OnShow",function()
@@ -1140,7 +1258,8 @@ function app.createGuide(parent)
     guide:SetScript("OnHide",function()
         search:ClearFocus()
         guide:SetScript("OnUpdate",nil)
-        if hovered or station then GameTooltip:Hide() hovered=nil end
+        if hovered then tip:Hide() hovered=nil end
+        if station then GameTooltip:Hide() end
     end)
     guide:Hide()
     return guide

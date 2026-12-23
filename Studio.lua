@@ -199,8 +199,9 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     local nextSong=caption(L,246,CW,16)
     up:SetText("UP NEXT")
     local keys={}
-    local count=#app.stations
+    local count=math.min(8,#app.stations)
     for i,s in ipairs(app.stations) do
+        if i>count then break end
         local key=button(face,(L+R)/2+(i-(count+1)/2)*40,412,34,24,s.dial.."  "..s.name.."\n"..s.genre,
             function() app.tune(i,true) end,"UIPanelButtonTemplate")
         key:SetText(tostring(i))
@@ -246,7 +247,8 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     local function pulse(dt)
         local item=app.track
         local t=app.elapsed()
-        local data=item and app.levels[item.title]
+        local levels=app.stations[app.db.station].levels
+        local data=item and levels and levels[item.title]
         local offset=item and item.intro or 0
         local intro=t<offset
         local source=data and (intro and data[item.follow and 3 or 1] or data[2] or data[1])
@@ -299,10 +301,10 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     function face.Refresh(id,state,text)
         if not drawer:IsShown() then return end
         local s,item=app.stations[id],app.track
-        local h=hosts[id] or {s.name,s.genre}
+        local h=hosts[s.legacy] or {s.name,s.genre}
         if lastId~=id then
             lastId=id
-            portrait:SetTexture("Interface\\Icons\\INV_Misc_EngGizmos_20")
+            portrait:SetTexture(s.icon)
             if h[3] and SetPortraitTextureFromCreatureDisplayID then
                 SetPortraitTextureFromCreatureDisplayID(portrait,h[3])
             end
@@ -320,7 +322,7 @@ function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
         end
         station:SetText(stationLine(s))
         app.fontSize(station,size)
-        fit(host,(hosts[id] and "With " or "")..h[1],15)
+        fit(host,(hosts[s.legacy] and "With " or "")..h[1],15)
         fit(town,h[2],13)
         fit(song,item and short(item) or text,20)
         local by=item and (item.artist or item.title:match("^(.-) %- ") or item.title:match("^(.-) • "))

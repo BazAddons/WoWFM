@@ -1,4 +1,5 @@
 local _, app = ...
+function app.startPanel(...)
 local art = "Interface\\AddOns\\WoWFM\\Art\\"
 local stations = app.stations
 local guide
@@ -853,14 +854,16 @@ local function notify(i,text)
     toast:SetAlpha(0)
     toast:Show()
     local s=stations[i]
-    toast.icon:SetTexture("Interface\\Icons\\"..(app.stationIcons[i] or "INV_Misc_QuestionMark"))
+    toast.icon:SetTexture(app.stationIcons[i] or "Interface\\Icons\\INV_Misc_QuestionMark")
     fit(toast.station,s.name.."   "..s.dial,11)
     fit(toast.title,text,16)
     fit(toast.artist,track.artist or track.title:match("^(.-) %- ") or s.genre or "",12)
 end
 local keys = {}
+local function keyX(i) return 256+37*(i-(math.min(8,#stations)+1)/2) end
 for i,s in ipairs(stations) do
-    local key = button(cabinet,126.5+37*(i-1),201,35,26,s.dial.."  "..s.name.."\n"..s.genre,
+    if i>8 then break end
+    local key = button(cabinet,keyX(i),201,35,26,s.dial.."  "..s.name.."\n"..s.genre,
         function() app.tune(i,true) end,"UIPanelButtonTemplate")
     keys[i] = key
     key:SetText(tostring(i))
@@ -1164,7 +1167,7 @@ function app.refresh()
     name:SetText(s.name)
     status:SetText(state)
     setTitle(title,text)
-    stationIcon:SetTexture("Interface\\Icons\\"..(app.stationIcons[i] or "INV_Misc_QuestionMark"))
+    stationIcon:SetTexture(app.stationIcons[i] or "Interface\\Icons\\INV_Misc_QuestionMark")
     stationIcon:SetDesaturated(not on)
     if GameTooltip:IsOwned(stationKey) then stationHint() end
     notify(i,text)
@@ -1191,8 +1194,8 @@ function app.refresh()
     needle:SetShown(on)
     cap:SetShown(on)
     led:ClearAllPoints()
-    led:SetPoint("CENTER",cabinet,"TOPLEFT",126.5+37*(i-1),-219)
-    led:SetShown(on)
+    led:SetPoint("CENTER",cabinet,"TOPLEFT",keyX(i),-219)
+    led:SetShown(on and i<=8)
     measureStory()
     studio.Refresh(i,state,text)
     guide.Refresh()
@@ -1287,7 +1290,7 @@ function app.applyPreferences()
     mini:EnableMouseWheel(not app.db.noWheel)
     app.refresh()
 end
-map:RegisterEvent("PLAYER_LOGIN")
+app.loginButton=map
 -- Remember whether the radio was open, and which one, so it is still on
 -- screen after a reload or the next time you log in.
 map:RegisterEvent("PLAYER_LOGOUT")
@@ -1298,6 +1301,7 @@ map:SetScript("OnEvent",function(_,event)
     end
     WoWFMDB = WoWFMDB or {}
     app.db = WoWFMDB
+    app.restorePresets(app.db)
     -- The brass, cherry and smoke finishes are gone: their radio is the
     -- Forever one now.
     if app.db.skin and app.db.skin~="auto" then app.db.skin="forever" end
@@ -1362,7 +1366,9 @@ SlashCmdList.WOWFM = function(msg)
             show(false)
             guide.Browse(preset,true)
         end
-    elseif cmd == "shows" then show(false) guide.Browse(4)
+    elseif (cmd=="shows" or cmd:match("^shows ")) and app.showsID==0 then
+        print("WoW FM • Install or enable Trade Chat AM for shows.")
+    elseif cmd == "shows" then show(false) guide.Browse(app.showsID)
     elseif cmd=="follow" then followStory()
     elseif cmd=="stories" then show(false) guide.ShowStories()
     elseif cmd=="series" then show(false) guide.ShowStories(nil,nil,app.series)
@@ -1386,11 +1392,11 @@ SlashCmdList.WOWFM = function(msg)
         if ok then guide:Hide() show(false) else print("WoW FM • "..reason) end
     elseif cmd:match("^shows ") then
         local episode=tonumber(cmd:match("^shows +(%d+)$") or "")
-        if stations[4].tracks[episode] then
-            app.tune(4,true,episode)
+        if stations[app.showsID].tracks[episode] then
+            app.tune(app.showsID,true,episode)
             show(false)
         else
-            print("WoW FM • Choose an episode from 1 to "..#stations[4].tracks.." or type /wowfm shows.")
+            print("WoW FM • Choose an episode from 1 to "..#stations[app.showsID].tracks.." or type /wowfm shows.")
         end
     elseif cmd=="sleep" or cmd:match("^sleep ") then
         print("WoW FM • "..app.setSleep(cmd:match("^sleep%s*(.*)$")))
@@ -1403,4 +1409,6 @@ SlashCmdList.WOWFM = function(msg)
         print("WoW FM tuning sound "..(app.db.click and "on" or "off"))
     else toggle() end
     if cmd=="map" or cmd=="click" or cmd:match("^dj ") then app.settings:RefreshVisibleOptions() end
+end
+
 end

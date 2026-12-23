@@ -160,25 +160,20 @@ function app.installSettings()
     -- The manual. {setting:key} prints a setting's label from the spec
     -- above, so the two can't drift apart.
     host:RegisterUserGuide(addon,{
-        title="WoW FM",intro="Eight radio stations from across Azeroth, with DJs, talk shows and stories. Everything plays from the addon itself.",
+        title="WoW FM",intro="WoW FM tunes in to your installed station addons. Open the guide to browse them.",
         pages={
             {title="Getting started",blocks={
                 {type="list",items={
                     "Type **/wowfm** to show or hide the radio. **/radio** works too, unless another addon already uses it.",
-                    "Pick a preset, or type **/wowfm 1** through **/wowfm 8**.",
+                    "Click a preset or type **/wowfm** followed by its number.",
                     "Close the radio and the broadcast keeps playing.",
                     "Click **power** to stop. Your normal game music comes back.",
                 }},
-                {type="table",columns={"Preset","Station","Plays"},rows={
-                    {"1","Booty Bay Beats • 101.3 FM","Hip hop and R&B"},
-                    {"2","Blackrock Radio • 106.7 FM","Rock and metal"},
-                    {"3","Stormwind Hits • 99.1 FM","Pop and dance"},
-                    {"4","Trade Chat AM • 1337 AM","Talk and comedy"},
-                    {"5","The Lion's Rest • 92.5 FM","Folk and acoustic"},
-                    {"6","Spiritwalker Radio • 95.7 FM","Soul and blues"},
-                    {"7","Netherwave • 107.9 FM","Electronic"},
-                    {"8","Graveyard Shift • 103.1 FM","Darkwave"},
-                }},
+                {type="table",columns={"Preset","Station","Plays"},rows=(function()
+                    local rows={}
+                    for i,s in ipairs(app.stations) do rows[i]={tostring(i),s.name.." • "..s.dial,s.genre} end
+                    return rows
+                end)()},
                 {type="note",style="tip",text="Each station remembers the last thing it played. Come back to it and the next track starts."},
             }},
             {title="The receiver",blocks={
@@ -254,10 +249,10 @@ function app.installSettings()
                 {type="paragraph",text="Two Playback settings decide what happens at the end of an FM station: {setting:solo}, and {setting:afterPass}. Each can repeat the station, carry on into your FM Mix, or stop."},
             }},
             {title="Talk shows and stories",blocks={
-                {type="paragraph",text="Trade Chat AM (preset 4) carries the talk shows."},
+                {type="paragraph",text="Install Trade Chat AM for talk shows."},
                 {type="list",items={
                     "**/wowfm shows** lists the episodes. **/wowfm shows 9** plays episode 9 right away.",
-                    "**/wowfm breaks 4** browses the station's breaks. **/wowfm breaks 4 3** plays break 3.",
+                    "**/wowfm breaks 1** browses the station's breaks. **/wowfm breaks 1 3** plays break 3.",
                     "Right-click an episode for its series, or type **/wowfm series**. Click a series to start or resume it; right-click to pick an episode. The radio stops after the finale.",
                 }},
                 {type="h3",text="Stories"},
@@ -318,7 +313,7 @@ function app.installSettings()
             {title="Slash commands",blocks={
                 {type="table",columns={"Command","What it does"},rows={
                     {"/wowfm","Shows or hides the radio."},
-                    {"/wowfm 1 to 8","Tunes to a preset."},
+                    {"/wowfm <preset>","Tunes to a preset."},
                     {"/wowfm power","Turns the radio on or off."},
                     {"/wowfm next","Skips to the next track."},
                     {"/wowfm studio / classic","Switches radio style."},
@@ -342,7 +337,7 @@ function app.installSettings()
             }},
             {title="No sound?",blocks={
                 {type="list",items={
-                    "**No Signal** on the display: check that Master sound is on and that the addon's **Audio** folder was installed. Then pick the preset again.",
+                    "**No Signal** on the display: check that Master sound is on and that the station's **Audio** folder was installed. Then pick the preset again.",
                     "Sound stopped after your audio device changed: type **/wowfm resume**.",
                 }},
                 {type="note",style="info",text="The program clock keeps running while you're in another window, so you come back to where the broadcast is now."},

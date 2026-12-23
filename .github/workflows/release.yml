@@ -36,6 +36,9 @@ jobs:
         run: |
           set -eu
           python3 -m pip install --only-binary=:all: lupa==2.8
+          export WOWFM_PACKS="$RUNNER_TEMP/stations"
+          python3 .github/checks/test_station_size.py
+          python3 .github/checks/build_stations.py "$WOWFM_PACKS"
           args=()
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then args+=("$GITHUB_REF_NAME"); fi
           python3 .github/checks/check_candidate.py .release/*.zip "${args[@]}"
@@ -64,6 +67,19 @@ jobs:
           [[ "$GITHUB_REF_NAME" != v001 ]] || { echo "::error::v001 was uploaded manually"; exit 1; }
           grep -Fxq '## X-Curse-Project-ID: 1872261' WoWFM.toc
           [[ -n "$CF_API_KEY" ]] || { echo "::error::Configure CF_API_KEY"; exit 1; }
+
+      - name: Require exactly the three starter stations on CurseForge
+        env:
+          BOOTY: ${{ vars.CF_BOOTY_BAY_BEATS }}
+          BLACKROCK: ${{ vars.CF_BLACKROCK_RADIO }}
+          LIONS: ${{ vars.CF_THE_LIONS_REST }}
+        run: |
+          set -eu
+          for slug in "$BOOTY" "$BLACKROCK" "$LIONS"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ && "$slug" != wow-fm ]] || { echo "::error::Set all three station project slugs"; exit 1; }
+          done
+          [[ "$BOOTY" != "$BLACKROCK" && "$BOOTY" != "$LIONS" && "$BLACKROCK" != "$LIONS" ]]
+          printf '\nrequired-dependencies:\n  - %s\n  - %s\n  - %s\n' "$BOOTY" "$BLACKROCK" "$LIONS" >> .pkgmeta
 
       - name: Package and release
         uses: BigWigsMods/packager@v2

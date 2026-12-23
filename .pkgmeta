@@ -13,3 +13,13 @@ ignore:
   - README.md
   - .gitattributes
   - screenshot.png
+  - StationArt
+  - Audio
+  - STATIONS.md
+  - Stations.lua
+  - Voices.lua
+  - Playlist.lua
+  - Talk.lua
+  - Stories.lua
+  - Lines.lua
+  - Levels.lua

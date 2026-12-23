@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WoW FM
 ## Notes: Azeroth radio receiver. Type /wowfm to show or hide.
-## Version: v015
+## Version: v016
 ## Author: Baz4k
 ## OptionalDeps: LibSharedMedia-3.0
 ## X-Curse-Project-ID: 1872261
@@ -12,16 +12,12 @@ Libs\BazSettings.lua
 Libs\BazLauncher.lua
 Libs\BazShared.lua
 Libs\BazSkin.lua
-Stations.lua
-Voices.lua
-Playlist.lua
-Talk.lua
-Stories.lua
-Lines.lua
+Registry.lua
+Reels.lua
 Radio.lua
 Guide.lua
 Trim.lua
 Settings.lua
-Levels.lua
 Studio.lua
 Panel.lua
+Startup.lua
