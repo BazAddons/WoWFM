@@ -16,6 +16,8 @@ Station.lua
 
 ~~~lua
 local id = ...
+-- Older all-in-one receivers have no station registry.
+if type(WoWFM_RegisterStation) ~= "function" then return end
 local root = "Interface\\AddOns\\"..id.."\\"
 WoWFM_RegisterStation(id, {
     api = 1,

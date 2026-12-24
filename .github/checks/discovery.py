@@ -29,7 +29,16 @@ def boot(names,community=False):
         lua.execute('SlashCmdList.WOWFM("find Harbor Test"); assert(programRows[1].item.title=="New Song")')
     return lua
 
+# A launcher update can leave the station folders beside the all-in-one receiver.
+from zipfile import ZipFile
+from lupa.lua51 import LuaRuntime
+from packs import folder
 assert len(packs)==8
+legacy = LuaRuntime()
+for name in packs:
+    with ZipFile(folder / (name + ".zip")) as archive:
+        legacy.execute(archive.read(name + "/Station.lua"), name, legacy.table())
+assert legacy.globals().WoWFM_RegisterStation is None
 boot([])
 boot(stock).execute('assert(app.stations[3].name=="The Lion\\039s Rest"); SlashCmdList.WOWFM("shows")')
 for other in sorted(set(packs)-set(stock)):

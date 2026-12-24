@@ -51,7 +51,7 @@ def export(out):
         meta['lines']={k.split(' ',1)[1]:v for k,v in app.lines.items() if k.startswith(str(i)+' ')}
         for t in s.tracks.values():
             if not t.episode:t.artist=t.artist or app.artists[t.title]
-        code='local id = ...\nWoWFM_RegisterStation(id, '+literal(meta)+')\n'
+        code='local id = ...\nif type(WoWFM_RegisterStation) ~= "function" then return end\nWoWFM_RegisterStation(id, '+literal(meta)+')\n'
         code=code.replace('AddOns\\\\WoWFM\\\\Audio','AddOns\\\\'+folder+'\\\\Audio')
         files=set(re.findall(r'Audio\\\\([^\\"]+\.ogg)',code))
         manifest=f"""## Interface: {interface}

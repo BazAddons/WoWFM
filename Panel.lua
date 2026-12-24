@@ -135,7 +135,7 @@ local function panel(name, w, h, file)
         updateHangers()
     end
     f:SetScript("OnDragStart", function(self)
-        if app.db.locked then return end
+        if not app.BazSettings.CanMoveWindow(app.db.locked) then return end
         guide:Hide()
         moving,adjusted = true,nil
         bounds = notchBounds(self)
@@ -159,13 +159,11 @@ local function panel(name, w, h, file)
     f:SetScript("OnDragStop", function(self)
         if not moving then return end
         if grab then
-            if not app.db.locked then
-                Follow()
-                local x,y = self:GetCenter()
-                local cx,cy = UIParent:GetCenter()
-                local s = self:GetScale()
-                app.db.x, app.db.y = x*s-cx, y*s-cy
-            end
+            Follow()
+            local x,y = self:GetCenter()
+            local cx,cy = UIParent:GetCenter()
+            local s = self:GetScale()
+            app.db.x, app.db.y = x*s-cx, y*s-cy
             grab, moving = nil,nil
             Drive(nil)
             return
@@ -173,7 +171,6 @@ local function panel(name, w, h, file)
         moving, stuck, pulledFree = nil, nil, nil
         self:StopMovingOrSizing()
         if updateHangers then Drive(nil) end
-        if app.db.locked then return end
         local x,y = self:GetCenter()
         -- The compact radio sticks to the top of the screen: let go near
         -- it and the radio snaps up to hang from it.
