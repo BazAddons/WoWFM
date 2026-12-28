@@ -1,5 +1,4 @@
-# WoW FM v016
+# WoW FM v017
 
-- Install the radio and the station packs you want. WoW FM finds enabled stations automatically when you log in.
-- Radio updates no longer require you to download your stations again.
-- Browse station artwork and details in the updated guide. Your favorites and presets carry over to the new station packs.
+- Adjusted the Professions window so the enchanting item picker opens above it while the window remains draggable.
+- This update contains only the receiver. Booty Bay Beats and Blackrock Radio install separately through CurseForge. Your existing station packs and presets carry over.
