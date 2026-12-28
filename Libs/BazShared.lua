@@ -22,7 +22,7 @@
 --     newer copy's method is the one that runs.
 ---------------------------------------------------------------------------
 local addonName, private = ...
-local VERSION = 18
+local VERSION = 19
 
 local lib = _G.BazLibShared
 if lib and (lib.version or 0) >= VERSION then
@@ -974,6 +974,13 @@ do
 
     local function attach(f)
         if not available(f) or panels.handles[f] then return end
+        -- Naowh builds its replacement one stratum above the native panel.
+        -- Promoting the native frame puts that replacement above its DIALOG
+        -- enchant picker. Leave layering and dragging to Naowh in this case.
+        if f == ProfessionsFrame then
+            local professions = _G.NaowhForever and _G.NaowhForever.Professions
+            if professions and professions.Window then return end
+        end
         if not stack(f) then return end
         local handle = CreateFrame("Frame", nil, f)
         panels.handles[f] = handle
