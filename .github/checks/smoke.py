@@ -148,7 +148,10 @@ function methods:SetText(value)
 end
 function methods:AddLine(value) table.insert(self.lines,value) end
 function methods:IsShown() return self.visible end
-function methods:GetFrameLevel() return 1 end
+function methods:SetFrameStrata(value) self.strata=value end
+function methods:GetFrameStrata() return rawget(self,"strata") or "MEDIUM" end
+function methods:SetFrameLevel(value) self.frameLevel=value end
+function methods:GetFrameLevel() return rawget(self,"frameLevel") or 1 end
 function methods:RegisterEvent(e) if e=='PLAYER_LOGIN' then login=self end end
 local faceArt={}
 studioBars={}
@@ -287,6 +290,9 @@ assert(app.db==WoWFMDB and app.db.seen and app.db.station==1)
 assert(WoWFMCompact:IsShown() and not WoWFMPanel:IsShown() and not app.on)
 local cmd=SlashCmdList.WOWFM
 assert(WoWFMDrawer:IsShown() and WoWFMDrawer.height==454 and WoWFMStudio.width==453)
+assert(WoWFMCompact:GetFrameStrata()=="LOW" and WoWFMDrawer:GetFrameStrata()=="LOW")
+assert(WoWFMCompact:GetFrameLevel()>WoWFMDrawer:GetFrameLevel()+1)
+assert(WoWFMPanel:GetFrameStrata()=="DIALOG")
 cmd("classic")
 assert(not WoWFMDrawer:IsShown() and not WoWFMCompact:IsShown() and WoWFMPanel:IsShown() and WoWFMPanel.width==512)
 local shuffle=app.settings._optionsTables["WoWFM-play"].func().args.noShuffle

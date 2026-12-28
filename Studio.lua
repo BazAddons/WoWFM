@@ -44,7 +44,8 @@ local CW=R-L
 local SLIDE=.2                   -- seconds to open or close
 function app.createStudio(bar,label,fit,button,power,volume,controls,guide)
     local drawer=CreateFrame("Frame","WoWFMDrawer",UIParent)
-    drawer:SetFrameStrata("MEDIUM")
+    drawer:SetFrameStrata(bar:GetFrameStrata())
+    drawer:SetFrameLevel(2)
     drawer:SetClipsChildren(true)
     drawer:SetSize(W,1)
     drawer:SetPoint("TOP",bar,"BOTTOM",0,OVERLAP)

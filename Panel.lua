@@ -35,10 +35,10 @@ local function notchBounds(f)
         or math.floor(top/pixel+.5)~=(avoid and h-b1 or h) then return {safe=safe} end
     return {safe=safe, top=h*pixel, leftEnd=r1*pixel, rightStart=l2*pixel, pixel=pixel}
 end
-local function panel(name, w, h, file)
+local function panel(name, w, h, file, strata)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetSize(w,h)
-    f:SetFrameStrata("DIALOG")
+    f:SetFrameStrata(strata)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
@@ -279,8 +279,10 @@ local function panel(name, w, h, file)
     if file ~= "Mini" then table.insert(UISpecialFrames,name) end
     return f,face
 end
-local full,cabinet = panel("WoWFMPanel",512,256,"Panel")
-local mini = panel("WoWFMCompact",453,96,"Mini")
+local full,cabinet = panel("WoWFMPanel",512,256,"Panel","DIALOG")
+local mini = panel("WoWFMCompact",453,96,"Mini","LOW")
+-- Keep the bar above the sliding drawer's lip, but below normal windows.
+mini:SetFrameLevel(6)
 local toast
 local studio
 -- In the studio look the bar always shows, and the rest of the radio is a
