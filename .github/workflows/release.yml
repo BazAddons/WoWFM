@@ -52,9 +52,6 @@ jobs:
         run: |
           set -eu
           python3 -m pip install --only-binary=:all: lupa==2.8
-          export WOWFM_PACKS="$RUNNER_TEMP/stations"
-          python3 .github/checks/test_station_size.py
-          python3 .github/checks/build_stations.py "$WOWFM_PACKS"
           args=()
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then args+=("$GITHUB_REF_NAME"); fi
           python3 .github/checks/check_candidate.py .release/*.zip "${args[@]}"

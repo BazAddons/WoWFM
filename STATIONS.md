@@ -46,7 +46,7 @@ Each finished WoW FM station ZIP can be at most **400 MiB (419,430,400 bytes)** 
 Run these commands from the repository root with Python and lupa installed. Use an output directory outside the repository.
 
 ~~~sh
-python .github/checks/build_stations.py ../RadioBuild
+python ../WoWFM-Stations/.github/checks/build_stations.py ../RadioBuild
 python .github/checks/build_receiver.py ../RadioBuild --starter
 python .github/checks/check_candidate.py ../RadioBuild/WoWFM.zip
 ~~~

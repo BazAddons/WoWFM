@@ -26,9 +26,9 @@ Original WoW FM code is licensed under MIT. Original programming produced with S
 
 ## Keeping production and the receiver in sync
 
-This repository is the source for the receiver, BazLib, artwork and packaged checks. Before importing music, bring those files and the current TOC into the production workspace. Keep the production WAVs and notes private. Generate Playlist.lua, Levels.lua and Lines.lua there and merge artist credits in Stations.lua. Compare the staged diff against master before committing. Keep the version unchanged unless the owner explicitly requests a new one.
+This repository owns only the receiver and its tests. Station production inputs and independent release versions live in the private BazAddons/WoWFM-Stations repository. Never copy the production workspace receiver here. Keep the receiver version unchanged unless explicitly authorized.
 
-## Releases
+Receiver CI uses frozen registration fixtures from the public v019 source with silent stand-ins. For integration tests, build real station ZIPs in a separate folder and set WOWFM_PACKS to that folder before running check_candidate.py. See [STATIONS.md](STATIONS.md).
 
 Configure the three stock projects as described in [STATIONS.md](STATIONS.md) before tagging. Push the tested receiver to master and wait for the Package and Release preview to pass. The preview packages the addon, checks the destination and runs a clean install test. It does not upload the package.
 
